@@ -352,12 +352,14 @@ def _run_query(query: str, args, session, conn, out_dir: Path) -> list[dict]:
     if skipped_non_pdf:
         print(f"Skipped {skipped_non_pdf} non-PDF file(s).")
 
-    before_rel = len(pdf_entries)
+    rel_dropped = [e["file"]["name"] for e in pdf_entries
+                   if not query_in_filename(query, e["file"]["name"])]
     pdf_entries = [e for e in pdf_entries if query_in_filename(query, e["file"]["name"])]
-    skipped_rel = before_rel - len(pdf_entries)
-    if skipped_rel:
-        print(f"Skipped {skipped_rel} file(s) without {query!r} as a whole word in the "
-              f"filename (e.g. Metals, MetaX).")
+    if rel_dropped:
+        print(f"Skipped {len(rel_dropped)} file(s) without {query!r} as a whole word in "
+              f"the filename (case-insensitive), e.g.:")
+        for n in rel_dropped[:5]:
+            print(f"    - {n}")
 
     before_cn = len(pdf_entries)
     pdf_entries = [

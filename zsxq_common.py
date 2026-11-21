@@ -585,7 +585,11 @@ def query_in_filename(query: str, name: str) -> bool:
     """
     if not query.isascii():
         return True
-    pat = r"(?<![A-Za-z0-9])" + re.escape(query.strip()) + r"(?![A-Za-z])"
+    q = query.strip()
+    # Singular/plural are the same topic: "metals" keeps "Metal", "meta"
+    # keeps "Metas" — but "meta" still drops "Metals".
+    stem = q[:-1] if len(q) > 3 and q.lower().endswith("s") else q
+    pat = (r"(?<![A-Za-z0-9])" + re.escape(stem) + r"(?:s|es)?(?![A-Za-z])")
     return re.search(pat, name, re.IGNORECASE) is not None
 
 
