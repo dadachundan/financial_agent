@@ -1,0 +1,336 @@
+"""Interactive HTML rendering for scripts/pt_ticker_report.py.
+
+One self-contained page (Plotly from cdn.plot.ly, same version the
+market-complacency charts use) with: KPI tiles, a targets-vs-price history
+chart (log/linear, range buttons), the PDF-verified per-broker step chart
+(click a dot to open the broker PDF), implied-vs-realized scatter, a by-year
+bar chart, sortable broker / call / yfinance-agreement tables, and the
+method notes. Every chart carries its data source inside the figure.
+
+Served by the reports viewer at /claude-reports/view/pt_accuracy/<file>.html.
+"""
+from __future__ import annotations
+
+import html
+import json
+import math
+
+import numpy as np
+import pandas as pd
+
+PLOTLY = "https://cdn.plot.ly/plotly-3.0.1.min.js"
+
+
+def _clean(v):
+    if v is None:
+        return None
+    if isinstance(v, (float, np.floating)):
+        return None if math.isnan(v) else round(float(v), 4)
+    if isinstance(v, (np.integer,)):
+        return int(v)
+    if isinstance(v, (np.bool_,)):
+        return bool(v)
+    return v
+
+
+def _records(df: pd.DataFrame, cols) -> list[dict]:
+    return [{c: _clean(r[c]) for c in cols if c in df} for _, r in df.iterrows()]
+
+
+def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, brokers, xc,
+               dropped, src_all, src_ver, kpi) -> str:
+    first = max(px.index.min(), cons["month"].min())
+    p = px.loc[first:]
+    payload = {
+        "ticker": ticker, "name": name, "asof": asof,
+        "price": {"d": [d.strftime("%Y-%m-%d") for d in p.index], "c": [round(float(x), 2) for x in p.values]},
+        "calls": _records(sc[pd.to_datetime(sc["date"]) >= first],
+                          ["date", "broker", "rating", "pt", "layer", "p0", "implied", "ret_3m", "ret_6m",
+                           "ret_12m", "touched_12m", "days_to_touch", "window_complete", "vs_pt_today", "pdf_url"]),
+        "ver": _records(sc_ver, ["date", "broker", "rating", "pt", "prior_pt", "p0", "implied", "ret_3m",
+                                 "ret_6m", "ret_12m", "days_to_touch", "window_complete", "vs_pt_today",
+                                 "pdf_url"]),
+        "cons": {"d": [d.strftime("%Y-%m-%d") for d in cons["month"]],
+                 "pt": [_clean(x) for x in cons["consensus_pt"]],
+                 "fwd": [_clean(x) for x in cons["price_12m_later"]],
+                 "n": [int(x) for x in cons["brokers"]]},
+        "years": [{k: _clean(v) for k, v in r.items()} for r in by_year],
+        "brokers": [{k: _clean(v) for k, v in r.items()} for r in brokers],
+        "xc": _records(xc, ["date", "broker", "pdf_pt", "yf_pt", "status", "lag_days"]),
+        "dropped": [{k: _clean(v) for k, v in d.items()} for d in dropped],
+        "src_all": src_all, "src_ver": src_ver, "kpi": {k: _clean(v) for k, v in kpi.items()},
+        "o12": {k: _clean(v) for k, v in overall12.items()},
+    }
+    data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    title = html.escape(f"{name} Targets vs Price")
+    return TEMPLATE.replace("__TITLE__", title).replace("__PLOTLY__", PLOTLY).replace("__DATA__", data)
+
+
+TEMPLATE = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<script src="__PLOTLY__" charset="utf-8"></script>
+<style>
+:root{--bg:#f7f7f5;--panel:#ffffff;--ink:#16181d;--muted:#5d6470;--line:#e3e4e8;--grid:#eceef2;
+--price:#16181d;--pt:#a3a9b5;--ver:#d97706;--cons:#2563eb;--fwd:#059669;--pos:#047857;--neg:#b91c1c;
+--chip:#f1f2f4;--accent:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--panel:#171a21;--ink:#e8eaef;
+--muted:#9aa1ad;--line:#2a2f39;--grid:#232831;--price:#e8eaef;--pt:#5b6270;--ver:#f59e0b;--cons:#60a5fa;
+--fwd:#34d399;--pos:#34d399;--neg:#f87171;--chip:#20242c;--accent:#60a5fa}}
+:root[data-theme="dark"]{--bg:#0f1115;--panel:#171a21;--ink:#e8eaef;--muted:#9aa1ad;--line:#2a2f39;--grid:#232831;
+--price:#e8eaef;--pt:#5b6270;--ver:#f59e0b;--cons:#60a5fa;--fwd:#34d399;--pos:#34d399;--neg:#f87171;--chip:#20242c;--accent:#60a5fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 16px 56px}
+header h1{font-size:26px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;font-size:14px}
+.lede{font-size:17px;margin:0 0 22px;max-width:860px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 28px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .l{color:var(--muted);font-size:12.5px;margin-top:2px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 10px;margin:0 0 20px}
+section h2{font-size:17px;margin:0 0 4px}
+section p.note{color:var(--muted);font-size:13.5px;margin:0 0 10px;max-width:900px}
+.chart{width:100%;height:520px}
+.chart.sm{height:430px}
+.tw{overflow-x:auto;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+th:hover{color:var(--ink)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--chip);font-size:12px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}.chart{height:440px}}
+ul.m{color:var(--muted);font-size:13.5px;padding-left:18px;margin:6px 0 10px}
+ul.m li{margin:4px 0}
+.toggle{float:right;font-size:12.5px;color:var(--muted)}
+.toggle button{font:inherit;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 9px;margin-left:4px;cursor:pointer}
+.toggle button.on{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1 id="h1"></h1>
+<p class="sub" id="sub"></p>
+<p class="lede" id="lede"></p>
+</header>
+<div class="kpis" id="kpis"></div>
+
+<section>
+<h2>Targets vs the actual share price <span class="toggle">Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span></h2>
+<p class="note">Grey dots: every broker target in the Yahoo analyst history (pre-split targets divided by the split ratio). Orange: targets re-read in the broker PDF. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high.</p>
+<div id="cHist" class="chart"></div>
+</section>
+
+<section>
+<h2>Recent targets, verified in broker PDFs</h2>
+<p class="note">Each step is one broker's target over time. Click a dot to open the broker PDF in the local library.</p>
+<div id="cVer" class="chart"></div>
+<div class="tw"><table id="tVer"></table></div>
+</section>
+
+<div class="grid2">
+<section>
+<h2>Implied upside vs what happened</h2>
+<p class="note">Calls with a full 12 months of history. Above the dashed line = the stock beat its target.</p>
+<div id="cScat" class="chart sm"></div>
+</section>
+<section>
+<h2>By year of the call</h2>
+<p class="note">Median implied upside vs median actual 12-month return, and how often the stock reached the target within a year.</p>
+<div id="cYear" class="chart sm"></div>
+</section>
+</div>
+
+<section>
+<h2>Broker scorecard</h2>
+<p class="note">Brokers with ≥8 calls that have 12 months of history. Click a column to sort.</p>
+<div class="tw"><table id="tBro"></table></div>
+</section>
+
+<section>
+<h2>How reliable is the free Yahoo history?</h2>
+<p class="note" id="xcNote"></p>
+<div class="tw"><table id="tXc"></table></div>
+</section>
+
+<section>
+<h2>Method &amp; caveats</h2>
+<ul class="m" id="method"></ul>
+</section>
+</main>
+<script>
+const D = __DATA__;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (v, s=true) => v==null ? '–' : (s && v>0 ? '+' : '') + (v*100).toFixed(1) + '%';
+const pct0 = v => v==null ? '–' : Math.round(v*100) + '%';
+const usd = v => v==null ? '–' : '$' + Number(v).toLocaleString('en-US', {maximumFractionDigits: 2});
+const cls = v => v==null ? '' : (v>=0 ? 'pos' : 'neg');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function baseLayout(src, extra={}) {
+  // Source footer sits a fixed pixel distance under the x-axis labels; the bottom
+  // margin grows with its line count so it is never clipped.
+  const lines = src.split('<br>').length, xTitle = !!(extra.xaxis && extra.xaxis.title);
+  const shift = xTitle ? 58 : 38;
+  const lay = Object.assign({
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    font: {color: css('--ink'), size: 12},
+    xaxis: {gridcolor: css('--grid'), linecolor: css('--line'), zeroline: false},
+    yaxis: {gridcolor: css('--grid'), linecolor: css('--line'), zeroline: false},
+    legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}},
+    hoverlabel: {font: {size: 12}},
+    annotations: [{text: src, xref: 'paper', yref: 'paper', x: 0, y: 0, yshift: -shift, xanchor: 'left', yanchor: 'top',
+                   showarrow: false, align: 'left', font: {size: 10, color: css('--muted')}}],
+  }, extra);
+  lay.margin = Object.assign({l: 58, r: 18, t: 10}, extra.margin || {}, {b: shift + 14 * lines + 12});
+  return lay;
+}
+const LOG_TICKS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+const cfg = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d']};
+const fitW = id => Math.max(40, Math.floor((document.getElementById(id).clientWidth - 90) / 6.2));
+const wrap = (s, n=150) => s.replace(new RegExp(`(.{1,${n}})(\\s|$)`, 'g'), '$1<br>').replace(/<br>$/, '');
+
+// ---------- header + KPIs
+const o = D.o12, k = D.kpi;
+document.getElementById('h1').textContent = `${D.name} (${D.ticker}) — analyst price targets vs actual price moves`;
+document.getElementById('sub').textContent = `As of ${D.asof} · ${k.n_calls} broker calls scored since ${k.first_call} · ${D.ver.length} recent calls re-checked in broker PDFs`;
+const verdict = o.ret_12m > o.median_implied ? 'too conservative' : 'too optimistic';
+document.getElementById('lede').innerHTML =
+  `Over the long run ${D.ticker}'s targets were <b>${verdict}</b>: the median call implied <b>${pct(o.median_implied)}</b>, ` +
+  `the stock actually returned <b>${pct(o.ret_12m)}</b> over the next 12 months. The recent cohort breaks the pattern — ` +
+  `the stock now trades <b>${pct(k.recent_gap)}</b> below the median PDF-verified target.`;
+const tiles = [
+  [pct(o.median_implied), 'Median implied upside (12m-complete calls)'],
+  [pct(o.ret_12m), 'Median actual 12-month return'],
+  [pct0(o.dir_12m), 'Stock moved the way the target implied (12m)'],
+  [pct0(o.touched_12m), 'Reached the target within 12 months'],
+  [(o.ic_12m>0?'+':'') + (o.ic_12m ?? 0).toFixed(2), 'Rank correlation, implied vs actual'],
+  [usd(k.last_price), `Last close (${k.last_date})`],
+  [usd(Math.round(k.cons_pt)), `Consensus target, ${k.cons_n} brokers (${pct(k.cons_pt / k.last_price - 1)})`],
+];
+document.getElementById('kpis').innerHTML = tiles.map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+// ---------- history chart
+const yfc = D.calls.filter(c => c.layer === 'yfinance'), vc = D.calls.filter(c => c.layer !== 'yfinance');
+const callText = c => `${c.broker}<br>${c.date} · ${c.rating ?? ''}<br>PT ${usd(c.pt)} (implied ${pct(c.implied)})` +
+  (c.ret_12m != null ? `<br>12m later: ${pct(c.ret_12m)}` : '');
+const hist = [
+  {x: D.price.d, y: D.price.c, name: `${D.ticker} close`, type: 'scattergl', mode: 'lines', line: {color: css('--price'), width: 1.3}, hovertemplate: '%{x}<br>$%{y:,.2f}<extra></extra>'},
+  {x: yfc.map(c => c.date), y: yfc.map(c => c.pt), name: 'Broker target (Yahoo history)', type: 'scattergl', mode: 'markers', marker: {size: 5, color: css('--pt'), opacity: .75}, text: yfc.map(callText), hovertemplate: '%{text}<extra></extra>'},
+  {x: vc.map(c => c.date), y: vc.map(c => c.pt), name: 'Broker target (verified in PDF)', type: 'scatter', mode: 'markers', marker: {size: 8, color: css('--ver'), line: {width: .5, color: css('--panel')}}, text: vc.map(callText), hovertemplate: '%{text}<extra></extra>'},
+  {x: D.cons.d, y: D.cons.pt, name: 'Consensus target', type: 'scatter', mode: 'lines', line: {color: css('--cons'), width: 2.2, shape: 'hv'}, customdata: D.cons.n, hovertemplate: '%{x}<br>Consensus $%{y:,.0f} (%{customdata} brokers)<extra></extra>'},
+  {x: D.cons.d, y: D.cons.fwd, name: 'Actual price 12 months later', type: 'scatter', mode: 'lines', line: {color: css('--fwd'), width: 1.6, dash: 'dash'}, hovertemplate: 'Target set %{x}<br>Price a year later $%{y:,.2f}<extra></extra>', connectgaps: false},
+];
+const histLayout = baseLayout(wrap(D.src_all, fitW('cHist')), {
+  yaxis: {type: 'log', title: 'US$', gridcolor: css('--grid'), zeroline: false, tickmode: 'array',
+          tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => '$' + v)},
+  xaxis: {gridcolor: css('--grid'), range: [D.price.d[0], D.price.d[D.price.d.length-1]],
+    rangeselector: {y: 1.1, x: 1, xanchor: 'right', bgcolor: css('--chip'), activecolor: css('--line'), font: {size: 11},
+      buttons: [{count: 1, label: '1Y', step: 'year', stepmode: 'backward'}, {count: 3, label: '3Y', step: 'year', stepmode: 'backward'},
+                {count: 5, label: '5Y', step: 'year', stepmode: 'backward'}, {step: 'all', label: 'All'}]}},
+  legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}},
+});
+Plotly.newPlot('cHist', hist, histLayout, cfg);
+const setScale = t => { Plotly.relayout('cHist', t === 'log'
+    ? {'yaxis.type': 'log', 'yaxis.tickmode': 'array', 'yaxis.autorange': true}
+    : {'yaxis.type': 'linear', 'yaxis.tickmode': 'auto', 'yaxis.tickprefix': '$', 'yaxis.autorange': true});
+bLog.classList.toggle('on', t === 'log'); bLin.classList.toggle('on', t !== 'log'); };
+bLog.onclick = () => setScale('log'); bLin.onclick = () => setScale('linear');
+
+// ---------- verified step chart
+const pal = ['#2563eb', '#d97706', '#059669', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+const v0 = new Date(D.ver[0].date); v0.setDate(v0.getDate() - 20);
+const vStart = v0.toISOString().slice(0, 10), lastD = D.price.d[D.price.d.length-1];
+const pi = D.price.d.findIndex(d => d >= vStart);
+const verTr = [{x: D.price.d.slice(pi), y: D.price.c.slice(pi), name: `${D.ticker} close`, mode: 'lines', line: {color: css('--price'), width: 1.5}, hovertemplate: '%{x}<br>$%{y:,.2f}<extra></extra>'}];
+[...new Set(D.ver.map(v => v.broker))].forEach((b, i) => {
+  const g = D.ver.filter(v => v.broker === b);
+  verTr.push({x: [...g.map(v => v.date), lastD], y: [...g.map(v => v.pt), g[g.length-1].pt], name: `${b} (${usd(g[g.length-1].pt)})`,
+    mode: 'lines+markers', line: {shape: 'hv', color: pal[i % pal.length], width: 1.6},
+    marker: {size: [...g.map(() => 8), 0], color: pal[i % pal.length]},
+    customdata: [...g.map(v => v.pdf_url), null],
+    text: [...g.map(v => `${b} · ${v.date}<br>PT ${usd(v.pt)}${v.prior_pt && v.prior_pt !== v.pt ? ' (from ' + usd(v.prior_pt) + ')' : ''}<br>Close before: ${usd(v.p0)} · implied ${pct(v.implied)}<br>Today vs PT: ${pct(v.vs_pt_today)}<br><i>click to open PDF</i>`), ''],
+    hovertemplate: '%{text}<extra></extra>'});
+});
+Plotly.newPlot('cVer', verTr, baseLayout(wrap(D.src_ver, fitW('cVer')), {yaxis: {title: 'US$', gridcolor: css('--grid'), zeroline: false}, xaxis: {range: [vStart, lastD], gridcolor: css('--grid')}}), cfg);
+document.getElementById('cVer').on('plotly_click', e => { const u = e.points[0].customdata; if (u) window.open(u, '_blank'); });
+
+// ---------- scatter
+const s12 = D.calls.filter(c => c.ret_12m != null);
+const lo = Math.min(-0.6, ...s12.map(c => c.implied)), hi = Math.max(...s12.map(c => c.implied), ...s12.map(c => c.ret_12m)) + .1;
+Plotly.newPlot('cScat', [
+  {x: s12.map(c => c.implied*100), y: s12.map(c => c.ret_12m*100), mode: 'markers', type: 'scattergl', name: 'Call',
+   marker: {size: 6, opacity: .8, color: s12.map(c => +c.date.slice(0, 4)), colorscale: 'Viridis', colorbar: {title: {text: 'Year', side: 'right'}, thickness: 10}},
+   text: s12.map(callText), hovertemplate: '%{text}<extra></extra>'},
+  {x: [lo*100, hi*100], y: [lo*100, hi*100], mode: 'lines', name: 'Return = implied upside', line: {dash: 'dash', color: css('--ver'), width: 1.2}, hoverinfo: 'skip'},
+], baseLayout(wrap(D.src_all, fitW('cScat')), {showlegend: false, xaxis: {title: 'Implied upside at call (%)', gridcolor: css('--grid'), zerolinecolor: css('--line')},
+  yaxis: {title: 'Actual 12-month return (%)', gridcolor: css('--grid'), zerolinecolor: css('--line')}, margin: {l: 58, r: 10, t: 10, b: 110}}), cfg);
+
+// ---------- by year
+const Y = D.years.filter(y => y.n_12m > 0);
+Plotly.newPlot('cYear', [
+  {x: Y.map(y => y.group), y: Y.map(y => y.median_implied*100), type: 'bar', name: 'Median implied upside', marker: {color: css('--pt')}, hovertemplate: '%{x}: %{y:.1f}%<extra>implied</extra>'},
+  {x: Y.map(y => y.group), y: Y.map(y => y.ret_12m*100), type: 'bar', name: 'Median actual 12m return', marker: {color: css('--cons')}, customdata: Y.map(y => y.n_12m), hovertemplate: '%{x}: %{y:.1f}% (n=%{customdata})<extra>actual</extra>'},
+  {x: Y.map(y => y.group), y: Y.map(y => y.touched_12m*100), type: 'scatter', mode: 'lines+markers', name: 'Reached target within 12m', yaxis: 'y2', line: {color: css('--ver')}, hovertemplate: '%{x}: %{y:.0f}%<extra>reached PT</extra>'},
+], baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 'group', margin: {l: 52, r: 48, t: 10, b: 110},
+  yaxis: {title: '%', gridcolor: css('--grid'), zerolinecolor: css('--line')},
+  yaxis2: {overlaying: 'y', side: 'right', range: [0, 105], title: 'Reached PT %', showgrid: false},
+  xaxis: {type: 'category', gridcolor: css('--grid')}}), cfg);
+
+// ---------- sortable tables
+function table(id, cols, rows) {
+  const t = document.getElementById(id); let key = null, dir = 1;
+  const draw = () => {
+    const r = key == null ? rows : [...rows].sort((a, b) => { const x = a[key], y = b[key]; return (x == null) - (y == null) || (x > y ? dir : x < y ? -dir : 0); });
+    t.innerHTML = '<thead><tr>' + cols.map((c, i) => `<th class="${c.l ? 'l' : ''}" data-i="${i}">${c.h}${cols[i].k === key ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+      r.map(row => '<tr>' + cols.map(c => `<td class="${c.l ? 'l' : ''} ${c.c ? c.c(row[c.k]) : ''}">${c.f ? c.f(row[c.k], row) : esc(row[c.k])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    t.querySelectorAll('th').forEach(th => th.onclick = () => { const k2 = cols[+th.dataset.i].k; dir = key === k2 ? -dir : -1; key = k2; draw(); });
+  };
+  draw();
+}
+const touchF = (v, r) => r.days_to_touch != null ? `yes (${r.days_to_touch}d)` : (r.window_complete ? 'no' : '<span class="chip">not yet</span>');
+table('tVer', [
+  {h: 'Date', k: 'date', l: 1, f: (v, r) => r.pdf_url ? `<a href="${esc(r.pdf_url)}" target="_blank">${v}</a>` : v},
+  {h: 'Broker', k: 'broker', l: 1}, {h: 'Rating', k: 'rating', l: 1},
+  {h: 'PT', k: 'pt', f: usd}, {h: 'Prior', k: 'prior_pt', f: usd}, {h: 'Close before', k: 'p0', f: usd},
+  {h: 'Implied', k: 'implied', f: v => pct(v), c: cls}, {h: '3m', k: 'ret_3m', f: v => pct(v), c: cls},
+  {h: '6m', k: 'ret_6m', f: v => pct(v), c: cls}, {h: '12m', k: 'ret_12m', f: v => pct(v), c: cls},
+  {h: 'Reached PT', k: 'days_to_touch', f: touchF}, {h: 'Today vs PT', k: 'vs_pt_today', f: v => pct(v), c: cls},
+], D.ver);
+table('tBro', [
+  {h: 'Broker', k: 'group', l: 1}, {h: 'Calls', k: 'calls'}, {h: 'Median implied', k: 'median_implied', f: v => pct(v), c: cls},
+  {h: '12m return', k: 'ret_12m', f: v => pct(v), c: cls}, {h: '12m vs SOX', k: 'xs_sox_12m', f: v => pct(v), c: cls},
+  {h: 'Right direction', k: 'dir_12m', f: pct0}, {h: 'On pace', k: 'pace_12m', f: pct0},
+  {h: 'Reached PT', k: 'touched_12m', f: pct0}, {h: 'IC 12m', k: 'ic_12m', f: v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2)},
+], D.brokers);
+const nm = D.xc.filter(x => x.status === 'match').length;
+document.getElementById('xcNote').textContent = `Of ${D.xc.length} PDF-verified calls, Yahoo's history has the same broker and target within ±21 days for ${nm} (${pct0(nm / D.xc.length)}). PDF calls it lacks are added to the scored set.`;
+table('tXc', [
+  {h: 'Date', k: 'date', l: 1}, {h: 'Broker', k: 'broker', l: 1}, {h: 'PDF PT', k: 'pdf_pt', f: usd},
+  {h: 'Yahoo PT(s) ±21d', k: 'yf_pt', l: 1}, {h: 'Status', k: 'status', l: 1, f: v => `<span class="chip">${esc(v)}</span>`},
+  {h: 'Yahoo lag (days)', k: 'lag_days', f: v => v ?? ''},
+], D.xc);
+
+// ---------- method
+const drop = D.dropped.map(d => `${esc(d.broker)} ${d.date} PT ${usd(d.pt)} vs close ${usd(d.p0)}`).join('; ') || 'none';
+document.getElementById('method').innerHTML = [
+  'Base price is the close <b>before</b> the call date (most notes publish pre-market). Returns are price only; excess return subtracts the PHLX Semiconductor index (^SOX).',
+  '<b>Reached PT</b> = any daily close at or above the target (at or below for targets under the price) within 365 days; only calls with a full year of history count in the rates.',
+  'Recent targets are string-matched in the broker PDF (cover box or valuation sentence; OCR for image-only notes). Undated PDFs are dated from the note text or the cover price.',
+  `Dropped as data errors (implied upside outside −70%/+200%): ${drop}.`,
+  'Brokers reiterate the same target many times; each reiteration is a row, so busy periods weigh more. One stock, mostly one long AI-driven bull run — not a general verdict on analyst skill.',
+  'The dashed "price 12 months later" line stops a year before today by construction.',
+].map(s => `<li>${s}</li>`).join('');
+</script>
+</body>
+</html>
+"""
