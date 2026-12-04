@@ -60,3 +60,43 @@ def test_score_recent_call_has_no_touch_stat():
     assert np.isnan(r["touched_12m"]) and not r["window_complete"]
     assert r["days_to_touch"] is not None  # still shown in the call table
     assert np.isnan(r["ret_12m"]) and not np.isnan(r["ret_3m"])
+
+
+def test_period_label_halves_and_quarters():
+    d = ["2025-06-30", "2025-07-01", "2026-11-18"]
+    assert list(tr.period_label(d, "H")) == ["2025 H1", "2025 H2", "2026 H2"]
+    assert list(tr.period_label(d, "Q")) == ["2025 Q2", "2025 Q3", "2026 Q4"]
+
+
+def _sc(rows):
+    cols = ["date", "broker", "pt", "prior_pt", "implied", "ret_12m", "touched_12m", "vs_pt_today"]
+    return pd.DataFrame(rows, columns=cols)
+
+
+def test_cohort_table_uses_only_complete_windows():
+    px = _px(np.linspace(100, 200, 400), start="2025-01-01")
+    sc = _sc([["2025-02-03", "A", 120, None, 0.2, 0.5, 1.0, 0.1],
+              ["2025-03-03", "B", 130, None, 0.3, np.nan, np.nan, -0.1],
+              ["2025-08-01", "C", 150, None, 0.1, np.nan, np.nan, -0.2]])
+    coh = tr.cohort_table(sc, px, pd.Timestamp("2025-01-01"))
+    assert [c["period"] for c in coh] == ["2025 H1", "2025 H2"]
+    h1 = coh[0]
+    assert h1["calls"] == 2 and h1["n_12m"] == 1 and h1["ret_12m"] == 0.5 and h1["touched_12m"] == 1.0
+    assert np.isnan(coh[1]["ret_12m"]) and coh[1]["stock_move"] > 0
+
+
+def test_revisions_and_since_peak_count_raises_and_cuts():
+    vals = np.r_[np.linspace(100, 150, 150), np.linspace(150, 90, 100)]
+    px = _px(vals, start="2026-01-01")
+    peak = px.idxmax()
+    after = (peak + pd.Timedelta(days=10)).date().isoformat()
+    sc = _sc([["2026-02-02", "A", 160, 150, 0, np.nan, np.nan, 0],   # raise, before peak
+              [after, "B", 170, 160, 0, np.nan, np.nan, 0],          # raise after peak
+              [after, "C", 120, 150, 0, np.nan, np.nan, 0],          # cut after peak
+              [after, "D", 150, 150.2, 0, np.nan, np.nan, 0],        # within ±0.5% → held
+              [after, "E", 150, None, 0, np.nan, np.nan, 0]])        # no prior → ignored
+    rev = tr.revisions(sc, px, pd.Timestamp("2026-01-01"))
+    assert sum(r["raises"] for r in rev) == 2 and sum(r["cuts"] for r in rev) == 1
+    assert any(r["largest_cut"] == "C $150→$120" for r in rev)
+    pk = tr.since_peak(sc, px)
+    assert (pk["raises"], pk["cuts"], pk["unchanged"]) == (1, 1, 1) and pk["drawdown"] < 0

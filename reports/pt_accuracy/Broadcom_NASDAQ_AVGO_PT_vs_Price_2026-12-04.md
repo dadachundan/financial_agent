@@ -7,6 +7,8 @@
 - **Targets were too conservative over the long run.** For the 516 calls with a full year of history, the median target sat +17.3% above the prior close, while the median actual 12-month return was +48.4% (prices: [Yahoo Finance](https://finance.yahoo.com/quote/AVGO/history/); targets: [Yahoo analyst history](https://finance.yahoo.com/quote/AVGO/analysis/)).
 - **Direction right, size off.** After 12 months the stock had moved the way the target implied in 88% of those calls and had touched the target within the year in 90%; the rank correlation between implied upside and the 12-month return was +0.25.
 - **The recent cohort is the exception.** The 44 PDF-verified calls from 2025-08-13 to 2026-11-18 implied a median +31.0% upside; today AVGO is below every one of those targets, with a median -34.3% gap to target (each call links to its broker PDF below).
+- **Last cohort with a full year of history (2025 H2):** median implied +16.8% vs median actual 12-month return +16.9%; 98% of those calls reached the target within the year (n=46).
+- **Revisions since the 12-month high:** AVGO peaked at $481.57 on 2026-06-02 and is -34.1% since; over that stretch brokers raised targets 23 times, cut 8 times and held 8 times (quarterly table below).
 - **Consensus vs one year later:** in 77% of 151 month-ends the price 12 months later was at or above the then-consensus target (median of each broker's latest target over the prior 180 days).
 - **Today:** AVGO closed at $317.18 on 2026-12-04; consensus target $530 across 28 brokers → +67.1% implied upside.
 
@@ -15,6 +17,39 @@
 ![PT history](charts/Broadcom_NASDAQ_AVGO_pt_history_2026-12-04.png)
 
 Grey dots are every target in the yfinance history (pre-July-2024 targets divided by 10 for the 10-for-1 split); orange dots are targets re-read in the broker's PDF. The blue line is the consensus target; the dashed green line is where the stock actually was 12 months after each point on the blue line — when green sits below blue, the targets were too high.
+
+## Recent cohorts and target revisions
+
+### Calls by half-year
+
+*Stock move* is the share price change over that half-year. The 12-month columns use only calls whose full year has passed; *today vs PT* is today's close against the median call's target (negative = the stock is below the target).
+
+| Half-year | Calls | Stock move | Median implied upside | Median 12m return (n) | Reached PT within 12m | Today vs PT |
+|---|---:|---:|---:|---:|---:|---:|
+| 2022 H2 | 8 | +15.1% | +31.9% | +77.3% (n=8) | 100% | +388.0% |
+| 2023 H1 | 33 | +55.1% | +13.1% | +71.1% (n=33) | 97% | +296.5% |
+| 2023 H2 | 26 | +28.7% | +8.4% | +80.8% (n=26) | 100% | +217.2% |
+| 2024 H1 | 57 | +43.8% | +16.0% | +52.6% (n=57) | 100% | +97.0% |
+| 2024 H2 | 36 | +44.4% | +28.7% | +99.2% (n=36) | 100% | +41.0% |
+| 2025 H1 | 36 | +18.9% | +21.4% | +72.9% (n=36) | 100% | +18.1% |
+| 2025 H2 | 64 | +25.6% | +16.8% | +16.9% (n=46) | 98% | -21.6% |
+| 2026 H1 | 62 | +9.1% | +19.4% | – (n=0) | – | -35.9% |
+| 2026 H2 | 31 | -16.0% | +38.9% | – (n=0) | – | -38.4% |
+
+### Target raises vs cuts by quarter
+
+Only calls where the broker's prior target is known; a change under ±0.5% counts as unchanged.
+
+| Quarter | Stock move | Raises | Cuts | Unchanged | Median raise | Median cut | Largest cut |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 2025 Q1 | -27.8% | 7 | 2 | 3 | +5.8% | -5.5% | Morgan Stanley $265→$246 |
+| 2025 Q2 | +64.6% | 17 | 4 | 1 | +13.9% | -9.2% | Barclays $260→$215 |
+| 2025 Q3 | +19.7% | 30 | 0 | 1 | +15.3% | – | – |
+| 2025 Q4 | +4.9% | 30 | 0 | 1 | +11.1% | – | – |
+| 2026 Q1 | -10.6% | 11 | 3 | 1 | +6.7% | -8.1% | BofA $500→$450 |
+| 2026 Q2 | +22.0% | 20 | 1 | 11 | +10.2% | -1.0% | UBS $490→$485 |
+| 2026 Q3 | -7.0% | 8 | 4 | 4 | +5.1% | -5.2% | DA Davidson $400→$350 |
+| 2026 Q4 | -9.7% | 1 | 3 | 1 | +14.3% | -14.8% | Rothschild & Co $595→$398 |
 
 ## Did bigger upsides deliver bigger returns?
 

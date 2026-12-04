@@ -185,6 +185,69 @@ def summarize(s: pd.DataFrame, label: str) -> dict:
     return d
 
 
+def period_label(dates, freq: str) -> pd.Series:
+    """'2025 H2' for freq='H', '2026 Q3' for freq='Q'."""
+    d = pd.Series(pd.to_datetime(dates))
+    if freq == "H":
+        return d.dt.year.astype(str) + " H" + np.where(d.dt.month <= 6, "1", "2")
+    return d.dt.year.astype(str) + " Q" + d.dt.quarter.astype(str)
+
+
+def period_moves(px: pd.Series, freq: str) -> dict:
+    """Stock price change within each period: last close of the period vs last close of the prior one."""
+    last = px.groupby(period_label(px.index, freq).values).last()
+    first = px.groupby(period_label(px.index, freq).values).first()
+    base = last.shift(1).fillna(first)
+    return (last / base - 1).to_dict()
+
+
+def cohort_table(sc: pd.DataFrame, px: pd.Series, since: pd.Timestamp) -> list[dict]:
+    """Half-year cohorts: what the targets implied vs what happened, and where the stock is now."""
+    s = sc[pd.to_datetime(sc["date"]) >= since].copy()
+    s["period"] = period_label(s["date"], "H").values
+    move = period_moves(px, "H")
+    rows = []
+    for p, g in s.groupby("period"):
+        full = g[g["ret_12m"].notna()]
+        rows.append({"period": p, "calls": len(g), "stock_move": move.get(p, np.nan),
+                     "median_implied": g["implied"].median(), "n_12m": len(full),
+                     "ret_12m": full["ret_12m"].median() if len(full) else np.nan,
+                     "touched_12m": full["touched_12m"].mean() if len(full) else np.nan,
+                     "vs_pt_today": g["vs_pt_today"].median()})
+    return rows
+
+
+def revisions(sc: pd.DataFrame, px: pd.Series, since: pd.Timestamp, tol: float = 0.005) -> list[dict]:
+    """Per quarter: how many calls raised / cut / kept the broker's prior target, next to the stock's move."""
+    s = sc[(pd.to_datetime(sc["date"]) >= since) & sc["prior_pt"].notna()].copy()
+    s["chg"] = s["pt"] / s["prior_pt"] - 1
+    s["period"] = period_label(s["date"], "Q").values
+    move = period_moves(px, "Q")
+    rows = []
+    for p, g in s.groupby("period"):
+        up, dn = g[g["chg"] > tol], g[g["chg"] < -tol]
+        big = dn.loc[dn["chg"].idxmin()] if len(dn) else None
+        rows.append({"period": p, "raises": len(up), "cuts": len(dn), "unchanged": len(g) - len(up) - len(dn),
+                     "median_raise": up["chg"].median() if len(up) else np.nan,
+                     "median_cut": dn["chg"].median() if len(dn) else np.nan,
+                     "stock_move": move.get(p, np.nan),
+                     "largest_cut": (f"{big['broker']} ${big['prior_pt']:g}→${big['pt']:g}"
+                                     if big is not None else "")})
+    return rows
+
+
+def since_peak(sc: pd.DataFrame, px: pd.Series, lookback_days: int = 365, tol: float = 0.005) -> dict:
+    """Target raises vs cuts since the stock's high of the last `lookback_days`."""
+    w = px.loc[px.index.max() - pd.Timedelta(days=lookback_days):]
+    peak_d = w.idxmax()
+    s = sc[(pd.to_datetime(sc["date"]) > peak_d) & sc["prior_pt"].notna()]
+    chg = s["pt"] / s["prior_pt"] - 1
+    return {"peak_date": peak_d.date().isoformat(), "peak": float(w.max()),
+            "drawdown": float(px.iloc[-1] / w.max() - 1),
+            "raises": int((chg > tol).sum()), "cuts": int((chg < -tol).sum()),
+            "unchanged": int(((chg >= -tol) & (chg <= tol)).sum())}
+
+
 def consensus_series(calls: pd.DataFrame, px: pd.Series, lookback: int = 180) -> pd.DataFrame:
     """Monthly: median of each broker's latest PT issued in the trailing window."""
     months = pd.date_range(calls["date"].min() + pd.Timedelta(days=lookback), px.index.max(), freq="ME")
@@ -368,6 +431,12 @@ def main() -> int:
     by_year = [summarize(g, str(y)) for y, g in sc.groupby("year")]
     bro = [summarize(g, b) for b, g in sc.groupby("broker") if g["ret_12m"].notna().sum() >= 8]
     bro.sort(key=lambda r: -(r["dir_12m"] if not math.isnan(r["dir_12m"]) else -1))
+    t_asof = pd.Timestamp(asof)
+    coh = cohort_table(sc, px, pd.Timestamp(t_asof.year - 4, 1 if t_asof.month <= 6 else 7, 1))
+    q0 = (t_asof - pd.DateOffset(months=21)).to_period("Q").start_time
+    rev = revisions(sc, px, q0)
+    pk = since_peak(sc, px)
+    last_full = next((c for c in reversed(coh) if c["n_12m"] >= 0.5 * c["calls"]), None)
 
     last = float(px.iloc[-1])
     latest = cons.iloc[-1]
@@ -402,6 +471,13 @@ def main() -> int:
           f"upside; today {tk} is below "
           f"{'every one' if above_now == 1 else pct(above_now, False)} of those targets, with a median "
           f"{pct(recent['vs_pt_today'].median())} gap to target (each call links to its broker PDF below).",
+          *([f"- **Last cohort with a full year of history ({last_full['period']}):** median implied "
+             f"{pct(last_full['median_implied'])} vs median actual 12-month return {pct(last_full['ret_12m'])}; "
+             f"{pct(last_full['touched_12m'], False)} of those calls reached the target within the year "
+             f"(n={last_full['n_12m']})."] if last_full else []),
+          f"- **Revisions since the 12-month high:** {tk} peaked at ${pk['peak']:,.2f} on {pk['peak_date']} "
+          f"and is {pct(pk['drawdown'])} since; over that stretch brokers raised targets {pk['raises']} times, "
+          f"cut {pk['cuts']} times and held {pk['unchanged']} times (quarterly table below).",
           f"- **Consensus vs one year later:** in {pct(beat, False)} of {len(done)} month-ends the price "
           f"12 months later was at or above the then-consensus target (median of each broker's latest target "
           f"over the prior 180 days).",
@@ -412,6 +488,23 @@ def main() -> int:
           "10-for-1 split); orange dots are targets re-read in the broker's PDF. The blue line is the "
           "consensus target; the dashed green line is where the stock actually was 12 months after each "
           "point on the blue line — when green sits below blue, the targets were too high.\n",
+          "## Recent cohorts and target revisions\n",
+          "### Calls by half-year\n",
+          "*Stock move* is the share price change over that half-year. The 12-month columns use only calls "
+          "whose full year has passed; *today vs PT* is today's close against the median call's target "
+          "(negative = the stock is below the target).\n",
+          "| Half-year | Calls | Stock move | Median implied upside | Median 12m return (n) | "
+          "Reached PT within 12m | Today vs PT |\n|---|---:|---:|---:|---:|---:|---:|",
+          *[f"| {c['period']} | {c['calls']} | {pct(c['stock_move'])} | {pct(c['median_implied'])} | "
+            f"{pct(c['ret_12m'])} (n={c['n_12m']}) | {pct(c['touched_12m'], False)} | {pct(c['vs_pt_today'])} |"
+            for c in coh],
+          "\n### Target raises vs cuts by quarter\n",
+          "Only calls where the broker's prior target is known; a change under ±0.5% counts as unchanged.\n",
+          "| Quarter | Stock move | Raises | Cuts | Unchanged | Median raise | Median cut | Largest cut |\n"
+          "|---|---:|---:|---:|---:|---:|---:|---|",
+          *[f"| {r['period']} | {pct(r['stock_move'])} | {r['raises']} | {r['cuts']} | {r['unchanged']} | "
+            f"{pct(r['median_raise'])} | {pct(r['median_cut'])} | {r['largest_cut'] or '–'} |" for r in rev],
+          "",
           "## Did bigger upsides deliver bigger returns?\n", f"![Implied vs realized](charts/{c2.name})\n",
           "Points above the dashed line beat their target within 12 months; points below fell short.\n",
           "## Scorecard\n", summary_table(overall, "Universe"),
@@ -471,7 +564,8 @@ def main() -> int:
     html_path = path.with_suffix(".html")
     html_path.write_text(build_html(
         ticker=tk, name=a.name, asof=asof, px=px, sc=sc, sc_ver=sc_ver, cons=cons, overall12=o12,
-        by_year=by_year, brokers=bro, xc=xc, dropped=DROPPED, src_all=src, src_ver=src_ver, kpi=kpi),
+        by_year=by_year, brokers=bro, xc=xc, dropped=DROPPED, src_all=src, src_ver=src_ver, kpi=kpi,
+        cohorts=coh, revisions=rev, peak=pk),
         encoding="utf-8")
     print(f"HTML: {html_path}")
     pd.set_option("display.width", 220)

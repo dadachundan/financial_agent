@@ -38,7 +38,7 @@ def _records(df: pd.DataFrame, cols) -> list[dict]:
 
 
 def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, brokers, xc,
-               dropped, src_all, src_ver, kpi) -> str:
+               dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None) -> str:
     first = max(px.index.min(), cons["month"].min())
     p = px.loc[first:]
     payload = {
@@ -60,6 +60,9 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "dropped": [{k: _clean(v) for k, v in d.items()} for d in dropped],
         "src_all": src_all, "src_ver": src_ver, "kpi": {k: _clean(v) for k, v in kpi.items()},
         "o12": {k: _clean(v) for k, v in overall12.items()},
+        "coh": [{k: _clean(v) for k, v in r.items()} for r in cohorts],
+        "rev": [{k: _clean(v) for k, v in r.items()} for r in revisions],
+        "peak": {k: _clean(v) for k, v in (peak or {}).items()},
     }
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(f"{name} Targets vs Price")
@@ -131,6 +134,19 @@ ul.m li{margin:4px 0}
 <div id="cHist" class="chart"></div>
 </section>
 
+<section id="sCoh">
+<h2>Calls by half-year</h2>
+<p class="note">What each half-year's targets implied vs what the stock did. 12-month columns use only calls whose full year has passed. <b>Today vs PT</b> = today's close against the median call's target (negative = stock below target). Click a column to sort.</p>
+<div class="tw"><table id="tCoh"></table></div>
+</section>
+
+<section id="sRev">
+<h2>Target raises vs cuts</h2>
+<p class="note" id="revNote"></p>
+<div id="cRev" class="chart sm"></div>
+<div class="tw"><table id="tRev"></table></div>
+</section>
+
 <section>
 <h2>Recent targets, verified in broker PDFs</h2>
 <p class="note">Each step is one broker's target over time. Click a dot to open the broker PDF in the local library.</p>
@@ -181,7 +197,8 @@ function baseLayout(src, extra={}) {
   // Source footer sits a fixed pixel distance under the x-axis labels; the bottom
   // margin grows with its line count so it is never clipped.
   const lines = src.split('<br>').length, xTitle = !!(extra.xaxis && extra.xaxis.title);
-  const shift = xTitle ? 58 : 38;
+  const shift = (xTitle ? 58 : 38) + (extra.footerPad || 0);  // footerPad: room for multi-line tick labels
+  delete extra.footerPad;
   const lay = Object.assign({
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
     font: {color: css('--ink'), size: 12},
@@ -338,6 +355,45 @@ table('tXc', [
   {h: 'Yahoo PT(s) ±21d', k: 'yf_pt', l: 1}, {h: 'Status', k: 'status', l: 1, f: v => `<span class="chip">${esc(v)}</span>`},
   {h: 'Yahoo lag (days)', k: 'lag_days', f: v => v ?? ''},
 ], D.xc);
+
+// ---------- half-year cohorts + raises vs cuts
+if (!D.coh.length) document.getElementById('sCoh').remove();
+else table('tCoh', [
+  {h: 'Half-year', k: 'period', l: 1}, {h: 'Calls', k: 'calls'},
+  {h: 'Stock move', k: 'stock_move', f: v => pct(v), c: cls},
+  {h: 'Median implied', k: 'median_implied', f: v => pct(v), c: cls},
+  {h: 'Median 12m return', k: 'ret_12m', f: (v, r) => v == null ? '<span class="chip">not yet</span>' : `${pct(v)} <span style="color:var(--muted)">(n=${r.n_12m})</span>`, c: cls},
+  {h: 'Reached PT (12m)', k: 'touched_12m', f: pct0},
+  {h: 'Today vs PT', k: 'vs_pt_today', f: v => pct(v), c: cls},
+], D.coh);
+if (!D.rev.length) document.getElementById('sRev').remove();
+else {
+  const P = D.peak;
+  document.getElementById('revNote').innerHTML = (P.peak_date ? `${D.ticker} peaked at <b>${usd(P.peak)}</b> on ${P.peak_date} and is <b>${pct(P.drawdown)}</b> since. Over that stretch brokers raised targets <b>${P.raises}</b> times, cut <b>${P.cuts}</b> and held <b>${P.unchanged}</b>. ` : '') +
+    'Bars count calls by quarter where the broker\'s prior target is known (a change under ±0.5% counts as held); the line is the stock\'s move over the same quarter.';
+  const R = D.rev, q = R.map(r => r.period.replace(/\d{2}(\d{2}) (Q\d)/, "$2<br>'$1"));
+  // Line up the zero of the call-count axis with the zero of the stock-move axis.
+  // Keep at least a third of the height below zero so a falling stock's line isn't squashed.
+  const up = Math.max(1, ...R.map(r => r.raises + r.unchanged)) * 1.1, dn = Math.max(up / 2, ...R.map(r => r.cuts * 1.1));
+  const fr = dn / (up + dn), mv = R.map(r => (r.stock_move ?? 0) * 100);
+  const S = Math.max(Math.max(0, ...mv.map(v => -v)) / fr, Math.max(0, ...mv) / (1 - fr), 5) * 1.1;
+  const srcRev = `Source: target changes (prior → new PT) from Yahoo Finance analyst history (yfinance upgrades_downgrades) + broker PDFs in the zsxq library; stock move: Yahoo Finance closes, ${R[0].period}–${k.last_date}`;
+  Plotly.newPlot('cRev', [
+    {x: q, y: R.map(r => r.raises), type: 'bar', name: 'Target raised', marker: {color: css('--pos')}, customdata: R.map(r => r.median_raise), hovertemplate: '%{x}: %{y} raises (median %{customdata:+.1%})<extra></extra>'},
+    {x: q, y: R.map(r => -r.cuts), type: 'bar', name: 'Target cut', marker: {color: css('--neg')}, textposition: 'none', text: R.map(r => r.largest_cut ? 'largest: ' + r.largest_cut : ''), customdata: R.map(r => r.cuts), hovertemplate: '%{x}: %{customdata} cuts<br>%{text}<extra></extra>'},
+    {x: q, y: R.map(r => r.unchanged), type: 'bar', name: 'Held', marker: {color: css('--pt')}, hovertemplate: '%{x}: %{y} held<extra></extra>'},
+    {x: q, y: R.map(r => r.stock_move * 100), type: 'scatter', mode: 'lines+markers', name: `${D.ticker} move in quarter`, yaxis: 'y2', line: {color: css('--price'), width: 1.8}, hovertemplate: '%{x}: %{y:+.1f}%<extra>stock</extra>'},
+  ], baseLayout(wrap(srcRev, fitW('cRev')), {barmode: 'relative', margin: {l: 52, r: 56, t: 10}, footerPad: 16,
+    yaxis: {title: 'Calls (cuts below zero)', range: [-dn, up], gridcolor: css('--grid'), zerolinecolor: css('--line')},
+    yaxis2: {overlaying: 'y', side: 'right', title: 'Stock move %', range: [-fr * S, (1 - fr) * S], showgrid: false, zeroline: false, ticksuffix: '%'},
+    xaxis: {type: 'category', tickangle: 0, gridcolor: css('--grid')}}), cfg);
+  table('tRev', [
+    {h: 'Quarter', k: 'period', l: 1}, {h: 'Stock move', k: 'stock_move', f: v => pct(v), c: cls},
+    {h: 'Raises', k: 'raises'}, {h: 'Cuts', k: 'cuts'}, {h: 'Held', k: 'unchanged'},
+    {h: 'Median raise', k: 'median_raise', f: v => pct(v), c: cls}, {h: 'Median cut', k: 'median_cut', f: v => pct(v), c: cls},
+    {h: 'Largest cut', k: 'largest_cut', l: 1, f: v => v ? esc(v) : '–'},
+  ], R);
+}
 
 // ---------- method
 const drop = D.dropped.map(d => `${esc(d.broker)} ${d.date} PT ${usd(d.pt)} vs close ${usd(d.p0)}`).join('; ') || 'none';
