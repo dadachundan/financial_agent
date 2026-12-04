@@ -110,9 +110,9 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 @media (max-width:860px){.grid2{grid-template-columns:1fr}.chart{height:440px}}
 ul.m{color:var(--muted);font-size:13.5px;padding-left:18px;margin:6px 0 10px}
 ul.m li{margin:4px 0}
-.toggle{float:right;font-size:12.5px;color:var(--muted)}
-.toggle button{font:inherit;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 9px;margin-left:4px;cursor:pointer}
-.toggle button.on{border-color:var(--accent);color:var(--accent)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;color:var(--muted);margin:4px 0 10px}
+.ctrls button{font:inherit;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 10px;margin-left:4px;cursor:pointer}
+.ctrls button.on{border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -125,8 +125,9 @@ ul.m li{margin:4px 0}
 <div class="kpis" id="kpis"></div>
 
 <section>
-<h2>Targets vs the actual share price <span class="toggle">Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span></h2>
-<p class="note">Grey dots: every broker target in the Yahoo analyst history (pre-split targets divided by the split ratio). Orange: targets re-read in the broker PDF. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high.</p>
+<h2>Targets vs the actual share price</h2>
+<div class="ctrls"><span>Range <button data-y="1">1Y</button><button data-y="3">3Y</button><button data-y="5">5Y</button><button data-y="0" class="on">All</button></span><span>Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span></div>
+<p class="note">Grey dots: every broker target in the Yahoo analyst history (pre-split targets divided by the split ratio). Orange: targets re-read in the broker PDF. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
 <div id="cHist" class="chart"></div>
 </section>
 
@@ -194,8 +195,8 @@ function baseLayout(src, extra={}) {
   lay.margin = Object.assign({l: 58, r: 18, t: 10}, extra.margin || {}, {b: shift + 14 * lines + 12});
   return lay;
 }
-const LOG_TICKS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
-const cfg = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d']};
+const LOG_TICKS = [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000];
+const cfg = {displaylogo: false, responsive: true, displayModeBar: false};
 const fitW = id => Math.max(40, Math.floor((document.getElementById(id).clientWidth - 90) / 6.2));
 const wrap = (s, n=150) => s.replace(new RegExp(`(.{1,${n}})(\\s|$)`, 'g'), '$1<br>').replace(/<br>$/, '');
 
@@ -233,18 +234,36 @@ const hist = [
 const histLayout = baseLayout(wrap(D.src_all, fitW('cHist')), {
   yaxis: {type: 'log', title: 'US$', gridcolor: css('--grid'), zeroline: false, tickmode: 'array',
           tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => '$' + v)},
-  xaxis: {gridcolor: css('--grid'), range: [D.price.d[0], D.price.d[D.price.d.length-1]],
-    rangeselector: {y: 1.1, x: 1, xanchor: 'right', bgcolor: css('--chip'), activecolor: css('--line'), font: {size: 11},
-      buttons: [{count: 1, label: '1Y', step: 'year', stepmode: 'backward'}, {count: 3, label: '3Y', step: 'year', stepmode: 'backward'},
-                {count: 5, label: '5Y', step: 'year', stepmode: 'backward'}, {step: 'all', label: 'All'}]}},
+  xaxis: {gridcolor: css('--grid'), range: [D.price.d[0], D.price.d[D.price.d.length-1]]},
   legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}},
 });
 Plotly.newPlot('cHist', hist, histLayout, cfg);
-const setScale = t => { Plotly.relayout('cHist', t === 'log'
-    ? {'yaxis.type': 'log', 'yaxis.tickmode': 'array', 'yaxis.autorange': true}
-    : {'yaxis.type': 'linear', 'yaxis.tickmode': 'auto', 'yaxis.tickprefix': '$', 'yaxis.autorange': true});
-bLog.classList.toggle('on', t === 'log'); bLin.classList.toggle('on', t !== 'log'); };
-bLog.onclick = () => setScale('log'); bLin.onclick = () => setScale('linear');
+let scale = 'log', win = [D.price.d[0], D.price.d[D.price.d.length-1]];
+function yFit() {
+  const inW = d => d >= win[0] && d <= win[1], v = [];
+  D.price.d.forEach((d, i) => inW(d) && v.push(D.price.c[i]));
+  D.calls.forEach(c => inW(c.date) && v.push(c.pt));
+  D.cons.d.forEach((d, i) => { if (inW(d)) { v.push(D.cons.pt[i]); if (D.cons.fwd[i] != null) v.push(D.cons.fwd[i]); } });
+  const lo = Math.min(...v), hi = Math.max(...v);
+  return scale === 'log' ? [Math.log10(lo * 0.92), Math.log10(hi * 1.08)] : [lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05];
+}
+const FINE_TICKS = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000];
+function redraw() {
+  const r = yFit(), ticks = scale === 'log' && 10 ** (r[1] - r[0]) < 6 ? FINE_TICKS : LOG_TICKS;
+  Plotly.relayout('cHist', Object.assign({'xaxis.range': win, 'yaxis.autorange': false, 'yaxis.range': r}, scale === 'log'
+    ? {'yaxis.type': 'log', 'yaxis.tickmode': 'array', 'yaxis.tickprefix': '', 'yaxis.tickvals': ticks, 'yaxis.ticktext': ticks.map(v => '$' + v)}
+    : {'yaxis.type': 'linear', 'yaxis.tickmode': 'auto', 'yaxis.tickprefix': '$'}));
+  bLog.classList.toggle('on', scale === 'log'); bLin.classList.toggle('on', scale !== 'log');
+}
+bLog.onclick = () => { scale = 'log'; redraw(); };
+bLin.onclick = () => { scale = 'linear'; redraw(); };
+document.querySelectorAll('.ctrls button[data-y]').forEach(b => b.onclick = () => {
+  const n = +b.dataset.y, end = D.price.d[D.price.d.length-1], st = new Date(end);
+  st.setFullYear(st.getFullYear() - n);
+  win = [n ? st.toISOString().slice(0, 10) : D.price.d[0], end];
+  document.querySelectorAll('.ctrls button[data-y]').forEach(x => x.classList.toggle('on', x === b));
+  redraw();
+});
 
 // ---------- verified step chart
 const pal = ['#2563eb', '#d97706', '#059669', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
