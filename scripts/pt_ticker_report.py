@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+"""Price targets vs actual price moves for ONE stock.
+
+Two layers of analyst calls:
+
+1. **PDF-verified** calls (``--verified`` JSON): every PT string-matched in
+   the broker's own PDF from the zsxq library. Schema per row::
+
+     {"date": "2026-03-05", "broker": "Bernstein", "rating": "Outperform",
+      "pt": 525, "prior_pt": 475, "ccy": "USD", "file_id": 1844…,
+      "pdf_name": "…pdf", "pdf_url": "http://…/zsxq/pdf/<id>/<name>"}
+
+2. **yfinance history** (``Ticker.upgrades_downgrades``): free, broker-level
+   PT changes back to ~2012 for US large caps. Not split-adjusted at the
+   source — this script divides every PT set before a split by the split
+   ratio. Incomplete (misses some notes, sometimes posts days late), so the
+   report states how often it agrees with the PDF layer.
+
+Each call is scored with the same rules as ``scripts/pt_accuracy.py``:
+P0 = last close strictly BEFORE the call date (notes come out pre-market),
+then the close 91 / 182 / 365 calendar days later, the excess return vs
+S&P 500 and the PHLX Semiconductor index, whether the price touched the PT
+within 365 days (and how many days it took), and whether the stock was on
+pace. Also a time view: the median of the latest PT per broker (calls in
+the trailing 180 days) vs the price, and vs the price one year later.
+
+Outputs into ``--out-dir`` (default reports/pt_accuracy/):
+  <Slug>_PT_vs_Price_<asof>.md, <Slug>_pt_calls_scored_<asof>.csv,
+  charts/<slug>_*.png
+
+Usage:
+  /opt/anaconda3/bin/python3 scripts/pt_ticker_report.py AVGO \\
+      --name Broadcom --slug Broadcom_NASDAQ_AVGO \\
+      --verified reports/pt_accuracy/Broadcom_NASDAQ_AVGO_verified_pt_calls.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import pt_accuracy as pa  # noqa: E402
+
+HORIZONS = {"3m": 91, "6m": 182, "12m": 365}
+BENCHES = {"S&P 500": "^GSPC", "PHLX Semis (SOX)": "^SOX"}
+# yfinance firm name → name used in the PDF layer / stock_price_target.db
+FIRM_ALIASES = {"JP Morgan": "J.P. Morgan", "Citigroup": "Citi", "B of A Securities": "BofA",
+                "BofA Securities": "BofA", "Bank of America": "BofA"}
+
+
+# ---------------------------------------------------------------------------
+# Data
+# ---------------------------------------------------------------------------
+
+def load_prices(ticker: str, start: str, end: str):
+    import yfinance as yf
+    syms = [ticker, *BENCHES.values()]
+    df = yf.download(syms, start=start, end=end, auto_adjust=False, actions=True,
+                     progress=False, group_by="column")
+    out = {}
+    for s in syms:
+        c = df["Close"][s].dropna()
+        c.index = c.index.tz_localize(None)
+        out[s] = c
+    spl = yf.Ticker(ticker).splits
+    spl.index = spl.index.tz_localize(None)
+    return out, spl[spl > 0]
+
+
+def load_yf_calls(ticker: str, splits: pd.Series) -> pd.DataFrame:
+    import yfinance as yf
+    d = yf.Ticker(ticker).upgrades_downgrades.reset_index()
+    d = d[d["currentPriceTarget"].fillna(0) > 0].copy()
+    d["date"] = pd.to_datetime(d["GradeDate"]).dt.tz_localize(None).dt.normalize()
+    d["broker"] = d["Firm"].replace(FIRM_ALIASES)
+    d["split_factor"] = d["date"].map(lambda x: pa.split_factor_after(splits, x))
+    d["pt"] = d["currentPriceTarget"] / d["split_factor"]
+    d["prior_pt"] = (d["priorPriceTarget"].where(d["priorPriceTarget"] > 0) / d["split_factor"])
+    d["rating"] = d["ToGrade"]
+    d["layer"] = "yfinance"
+    return d[["date", "broker", "rating", "pt", "prior_pt", "split_factor", "layer"]]
+
+
+def load_verified(path: Path) -> pd.DataFrame:
+    v = pd.DataFrame(json.loads(path.read_text()))
+    v["date"] = pd.to_datetime(v["date"])
+    v["layer"] = "PDF-verified"
+    v["split_factor"] = 1.0
+    return v
+
+
+def cross_check(ver: pd.DataFrame, yfc: pd.DataFrame, window: int = 21) -> pd.DataFrame:
+    """For each PDF call: did yfinance record the same broker+PT within ±window days?"""
+    rows = []
+    for r in ver.itertuples():
+        cand = yfc[(yfc["broker"] == r.broker) & ((yfc["date"] - r.date).abs().dt.days <= window)]
+        same = cand[(cand["pt"] - r.pt).abs() < 0.51]
+        status = ("match" if len(same) else "different PT" if len(cand) else "not in yfinance")
+        lag = int((same["date"].iloc[0] - r.date).days) if len(same) else None
+        rows.append({"date": r.date.date().isoformat(), "broker": r.broker, "pdf_pt": r.pt,
+                     "yf_pt": (", ".join(f"{x:g}" for x in cand["pt"])) or "–",
+                     "status": status, "lag_days": lag})
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# Scoring
+# ---------------------------------------------------------------------------
+
+def prev_close(px: pd.Series, d: pd.Timestamp):
+    sub = px.loc[: d - pd.Timedelta(days=1)]
+    return None if sub.empty or (d - sub.index[-1]).days > 7 else float(sub.iloc[-1])
+
+
+DROPPED: list[dict] = []
+
+
+def score(calls: pd.DataFrame, px: pd.Series, benches: dict) -> pd.DataFrame:
+    last = px.index.max()
+    out = []
+    for r in calls.itertuples():
+        p0 = prev_close(px, r.date)
+        if p0 is None:
+            continue
+        u = r.pt / p0 - 1
+        if not (pa.UPSIDE_BOUNDS[0] < u < pa.UPSIDE_BOUNDS[1]):
+            # e.g. a pre-split PT that yfinance posted after the split date
+            DROPPED.append({"date": r.date.date().isoformat(), "broker": r.broker, "pt": r.pt,
+                            "p0": p0, "implied": u, "layer": r.layer})
+            continue
+        row = {"date": r.date.date().isoformat(), "broker": r.broker, "rating": r.rating,
+               "pt": round(r.pt, 2), "prior_pt": None if pd.isna(r.prior_pt) else round(r.prior_pt, 2),
+               "layer": r.layer, "p0": round(p0, 2), "implied": u,
+               "file_id": getattr(r, "file_id", None), "pdf_url": getattr(r, "pdf_url", None)}
+        win = px.loc[(px.index >= r.date) & (px.index <= r.date + pd.Timedelta(days=365))]
+        hit = win[win >= r.pt] if u >= 0 else win[win <= r.pt]
+        full = last >= r.date + pd.Timedelta(days=365)
+        # Stats use only calls whose full 12-month window has elapsed (no early-touch bias).
+        row["touched_12m"] = float(bool(len(hit))) if full else np.nan
+        row["days_to_touch"] = int((hit.index[0] - r.date).days) if len(hit) else None
+        row["window_complete"] = full
+        for h, days in HORIZONS.items():
+            dh = r.date + pd.Timedelta(days=days)
+            if last < dh:
+                row[f"ret_{h}"] = row[f"xs_sox_{h}"] = row[f"xs_spx_{h}"] = np.nan
+                continue
+            ph = pa.close_on_or_before(px, dh)
+            ret = ph / p0 - 1
+            row[f"ret_{h}"] = ret
+            for lbl, key in (("PHLX Semis (SOX)", "sox"), ("S&P 500", "spx")):
+                b = benches[BENCHES[lbl]]
+                b0, bh = prev_close(b, r.date), pa.close_on_or_before(b, dh)
+                row[f"xs_{key}_{h}"] = ret - (bh / b0 - 1) if b0 and bh else np.nan
+            if h == "12m":
+                row["price_12m"] = round(ph, 2)
+                row["pt_error_12m"] = ph / r.pt - 1
+        row["vs_pt_today"] = float(px.iloc[-1]) / r.pt - 1
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def summarize(s: pd.DataFrame, label: str) -> dict:
+    d = {"group": label, "calls": len(s), "median_implied": s["implied"].median()}
+    for h in HORIZONS:
+        k = s[f"ret_{h}"].notna()
+        d[f"n_{h}"] = int(k.sum())
+        d[f"ret_{h}"] = s.loc[k, f"ret_{h}"].median()
+        d[f"xs_sox_{h}"] = s.loc[k, f"xs_sox_{h}"].median()
+        d[f"dir_{h}"] = (np.sign(s.loc[k, f"ret_{h}"]) == np.sign(s.loc[k, "implied"])).mean() if k.any() else np.nan
+        d[f"pace_{h}"] = (s.loc[k, f"ret_{h}"] >= s.loc[k, "implied"] * HORIZONS[h] / 365).mean() if k.any() else np.nan
+    t = s["touched_12m"].dropna()
+    d["touched_12m"] = t.astype(float).mean() if len(t) else np.nan
+    d["n_touch"] = len(t)
+    d["ic_12m"] = pa.spearman(s["implied"], s["ret_12m"])
+    d["median_pt_error_12m"] = s["pt_error_12m"].median() if "pt_error_12m" in s else np.nan
+    return d
+
+
+def consensus_series(calls: pd.DataFrame, px: pd.Series, lookback: int = 180) -> pd.DataFrame:
+    """Monthly: median of each broker's latest PT issued in the trailing window."""
+    months = pd.date_range(calls["date"].min() + pd.Timedelta(days=lookback), px.index.max(), freq="ME")
+    rows = []
+    for m in months:
+        w = calls[(calls["date"] <= m) & (calls["date"] > m - pd.Timedelta(days=lookback))]
+        if w["broker"].nunique() < 3:
+            continue
+        latest = w.sort_values("date").groupby("broker")["pt"].last()
+        p = pa.close_on_or_before(px, m, 10)
+        fut = m + pd.Timedelta(days=365)
+        p12 = pa.close_on_or_before(px, fut, 10) if px.index.max() >= fut else np.nan
+        rows.append({"month": m, "consensus_pt": latest.median(), "brokers": len(latest),
+                     "price": p, "price_12m_later": p12})
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# Charts
+# ---------------------------------------------------------------------------
+
+def _plt():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    return plt
+
+
+def footer(fig, text):
+    import textwrap
+    fig.text(0.01, 0.01, "\n".join(textwrap.wrap(text, int(fig.get_figwidth() * 19))),
+             fontsize=7, color="#555", va="bottom")
+
+
+def chart_history(px, sc, cons, ticker, name, src, out):
+    plt = _plt()
+    # x-axis starts where price, calls AND the consensus line all exist (intersection).
+    # Intentional exception: it runs to today although the "price 12 months later" line
+    # necessarily stops a year earlier — the latest targets are the point of the chart.
+    first = max(px.index.min(), pd.Timestamp(sc["date"].min()), cons["month"].min())
+    pxw = px.loc[first:]
+    sc = sc[pd.to_datetime(sc["date"]) >= first]
+    fig, ax = plt.subplots(figsize=(12, 5.6))
+    ax.plot(pxw.index, pxw.values, color="#111827", lw=1.2, label=f"{ticker} close (split-adjusted)")
+    yf_ = sc[sc.layer == "yfinance"]
+    ax.scatter(pd.to_datetime(yf_["date"]), yf_["pt"], s=9, color="#9ca3af", alpha=0.6,
+               label="Broker PT (yfinance history)", zorder=2)
+    v = sc[sc.layer == "PDF-verified"]
+    ax.scatter(pd.to_datetime(v["date"]), v["pt"], s=22, color="#d97706", edgecolor="white", lw=0.4,
+               label="Broker PT (verified in PDF)", zorder=3)
+    ax.plot(cons["month"], cons["consensus_pt"], color="#2563eb", lw=1.6,
+            label="Consensus PT (median of each broker's latest, trailing 180d)")
+    shifted = cons.dropna(subset=["price_12m_later"])
+    ax.plot(shifted["month"], shifted["price_12m_later"], color="#059669", lw=1.2, ls="--",
+            label="Actual price 12 months later (plotted at the PT date)")
+    ax.set_yscale("log")
+    ax.set_xlim(first, px.index.max())
+    ax.set_ylabel("US$ (log scale)")
+    ax.legend(fontsize=8, loc="upper left")
+    ax.set_title(f"{name} ({ticker}): analyst price targets vs the actual share price", fontsize=12)
+    ax.grid(alpha=0.25)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    footer(fig, src)
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+
+
+def chart_scatter(sc, ticker, src, out):
+    plt = _plt()
+    s = sc.dropna(subset=["ret_12m"])
+    fig, ax = plt.subplots(figsize=(7.5, 6.2))
+    yrs = pd.to_datetime(s["date"]).dt.year
+    sct = ax.scatter(s["implied"] * 100, s["ret_12m"] * 100, c=yrs, cmap="viridis", s=14, alpha=0.75)
+    lim = [min(-60, s["implied"].min() * 100), max(s["ret_12m"].max(), s["implied"].max()) * 100 + 10]
+    ax.plot(lim, lim, color="#d97706", ls="--", lw=1, label="Return = implied upside (perfect PT)")
+    ax.axhline(0, color="#333", lw=0.5)
+    ax.axvline(0, color="#333", lw=0.5)
+    ax.set_xlabel("Implied upside to PT at call date (%)")
+    ax.set_ylabel("Actual 12-month price return (%)")
+    ax.legend(fontsize=8, loc="upper left")
+    fig.colorbar(sct, ax=ax, label="Year of call")
+    ax.set_title(f"{ticker}: implied upside vs what happened ({len(s)} calls with 12m history)", fontsize=11)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    footer(fig, src)
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+
+
+def chart_verified(px, v, ticker, src, out):
+    plt = _plt()
+    start = pd.Timestamp(v["date"].min()) - pd.Timedelta(days=20)
+    pxw = px.loc[start:]
+    fig, ax = plt.subplots(figsize=(12, 5.4))
+    ax.plot(pxw.index, pxw.values, color="#111827", lw=1.3, label=f"{ticker} close")
+    pal = ["#2563eb", "#d97706", "#059669", "#dc2626", "#7c3aed", "#0891b2", "#db2777"]
+    for i, (b, g) in enumerate(v.sort_values("date").groupby("broker", sort=False)):
+        d = pd.to_datetime(g["date"])
+        ax.step(list(d) + [px.index.max()], list(g["pt"]) + [g["pt"].iloc[-1]], where="post",
+                color=pal[i % len(pal)], lw=1.4, label=f"{b} (latest ${g['pt'].iloc[-1]:g})")
+        ax.scatter(d, g["pt"], color=pal[i % len(pal)], s=16, zorder=3)
+    ax.set_xlim(start, px.index.max())
+    ax.set_ylabel("US$")
+    ax.grid(alpha=0.25)
+    ax.legend(fontsize=8, loc="upper left", ncol=2)
+    ax.set_title(f"{ticker}: PDF-verified broker targets vs price", fontsize=12)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    footer(fig, src)
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# Report
+# ---------------------------------------------------------------------------
+
+def pct(v, signed=True):
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "–"
+    return f"{v*100:+.1f}%" if signed else f"{v*100:.0f}%"
+
+
+def summary_table(rows: list[dict], label: str) -> str:
+    h = (f"| {label} | Calls | Median implied upside | Median 3m / 6m / 12m return | "
+         "Median 12m vs SOX | Right direction at 12m | On pace at 12m | Touched PT within 12m | "
+         "IC 12m |\n|---|---:|---:|---|---:|---:|---:|---:|---:|\n")
+    lines = []
+    for r in rows:
+        ic = "–" if math.isnan(r["ic_12m"]) else f"{r['ic_12m']:+.2f}"
+        lines.append(f"| {r['group']} | {r['calls']} | {pct(r['median_implied'])} | "
+                     f"{pct(r['ret_3m'])} / {pct(r['ret_6m'])} / {pct(r['ret_12m'])} (n={r['n_12m']}) | "
+                     f"{pct(r['xs_sox_12m'])} | {pct(r['dir_12m'], False)} | {pct(r['pace_12m'], False)} | "
+                     f"{pct(r['touched_12m'], False)} (n={r['n_touch']}) | {ic} |")
+    return h + "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("ticker")
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--slug", required=True, help="e.g. Broadcom_NASDAQ_AVGO (English name first)")
+    ap.add_argument("--verified", type=Path, required=True)
+    ap.add_argument("--asof", default=date.today().isoformat())
+    ap.add_argument("--out-dir", type=Path, default=ROOT / "reports" / "pt_accuracy")
+    a = ap.parse_args()
+    asof = a.asof
+    tk, slug = a.ticker.upper(), a.slug
+    (a.out_dir / "charts").mkdir(parents=True, exist_ok=True)
+
+    ver = load_verified(a.verified)
+    prices, splits = load_prices(tk, "2011-06-01", (pd.Timestamp(asof) + pd.Timedelta(days=1)).date().isoformat())
+    px = prices[tk]
+    yfc = load_yf_calls(tk, splits)
+    xc = cross_check(ver, yfc)
+
+    # Scored universe: all yfinance calls + PDF calls that yfinance does not already carry.
+    keep_v = ver[xc["status"].values != "match"]
+    calls = pd.concat([yfc, keep_v], ignore_index=True).sort_values("date")
+    sc = score(calls, px, prices)
+    sc_ver = score(ver, px, prices)
+    sc.to_csv(a.out_dir / f"{slug}_pt_calls_scored_{asof}.csv", index=False)
+
+    cons = consensus_series(calls, px)
+    first_call, last_px = calls["date"].min().date(), px.index.max().date()
+    src = (f"Source: broker PTs from Yahoo Finance analyst history (yfinance upgrades_downgrades, "
+           f"pre-split PTs ÷ split ratio) + broker PDFs in the zsxq library "
+           f"({ver['date'].min().date()}–{ver['date'].max().date()}); prices: Yahoo Finance, "
+           f"{first_call}–{last_px}")
+    c1 = a.out_dir / "charts" / f"{slug}_pt_history_{asof}.png"
+    c2 = a.out_dir / "charts" / f"{slug}_implied_vs_realized_{asof}.png"
+    c3 = a.out_dir / "charts" / f"{slug}_verified_pts_{asof}.png"
+    chart_history(px, sc, cons, tk, a.name, src, c1)
+    chart_scatter(sc, tk, src, c2)
+    v0 = (ver["date"].min() - pd.Timedelta(days=20)).date()
+    chart_verified(px, sc_ver, tk, (f"Source: broker PDFs in the zsxq library, PT string-matched on the "
+                                    f"cover/valuation page ({ver['date'].min().date()}–{ver['date'].max().date()}); "
+                                    f"prices: Yahoo Finance, {v0}–{last_px}"), c3)
+
+    # ----- tables
+    sc["year"] = pd.to_datetime(sc["date"]).dt.year
+    overall = [summarize(sc, "All calls"), summarize(sc_ver, "PDF-verified only")]
+    by_year = [summarize(g, str(y)) for y, g in sc.groupby("year")]
+    bro = [summarize(g, b) for b, g in sc.groupby("broker") if g["ret_12m"].notna().sum() >= 8]
+    bro.sort(key=lambda r: -(r["dir_12m"] if not math.isnan(r["dir_12m"]) else -1))
+
+    last = float(px.iloc[-1])
+    latest = cons.iloc[-1]
+    done = cons.dropna(subset=["price_12m_later"])
+    beat = (done["price_12m_later"] >= done["consensus_pt"]).mean()
+    o = overall[0]
+    yahoo_hist = f"https://finance.yahoo.com/quote/{tk}/history/"
+    yahoo_an = f"https://finance.yahoo.com/quote/{tk}/analysis/"
+    nmatch = (xc["status"] == "match").sum()
+
+    full = sc[sc["ret_12m"].notna()]
+    o12 = summarize(full, "12m-complete")
+    verdict = ("Targets were too conservative" if o12["ret_12m"] > o12["median_implied"]
+               else "Targets were too optimistic")
+    recent = sc_ver.copy()
+    above_now = (recent["vs_pt_today"] < 0).mean()
+    md = [f"# {a.name} ({tk}) — Analyst Price Targets vs Actual Price Moves ({asof})\n",
+          f"*Generated by `scripts/pt_ticker_report.py` · prices through {last_px} · "
+          f"{len(sc)} scored calls from {first_call} · {len(ver)} recent calls re-checked in broker PDFs.*\n",
+          "## Bottom line\n",
+          f"- **{verdict} over the long run.** For the {o12['calls']} calls with a full year of history, "
+          f"the median target sat {pct(o12['median_implied'])} above the prior close, while the median "
+          f"actual 12-month return was {pct(o12['ret_12m'])} (prices: [Yahoo Finance]({yahoo_hist}); "
+          f"targets: [Yahoo analyst history]({yahoo_an})).",
+          f"- **Direction right, size off.** After 12 months the stock had moved the way the target "
+          f"implied in {pct(o12['dir_12m'], False)} of those calls and had touched the target within the "
+          f"year in {pct(o12['touched_12m'], False)}; the rank correlation between implied upside and the "
+          f"12-month return was {o12['ic_12m']:+.2f}.",
+          f"- **The recent cohort is the exception.** The {len(recent)} PDF-verified calls from "
+          f"{recent['date'].min()} to {recent['date'].max()} implied a median {pct(recent['implied'].median())} "
+          f"upside; today {tk} is below "
+          f"{'every one' if above_now == 1 else pct(above_now, False)} of those targets, with a median "
+          f"{pct(recent['vs_pt_today'].median())} gap to target (each call links to its broker PDF below).",
+          f"- **Consensus vs one year later:** in {pct(beat, False)} of {len(done)} month-ends the price "
+          f"12 months later was at or above the then-consensus target (median of each broker's latest target "
+          f"over the prior 180 days).",
+          f"- **Today:** {tk} closed at ${last:,.2f} on {last_px}; consensus target ${latest.consensus_pt:,.0f} "
+          f"across {int(latest.brokers)} brokers → {pct(latest.consensus_pt / last - 1)} implied upside.\n",
+          "## Targets vs price over time\n", f"![PT history](charts/{c1.name})\n",
+          "Grey dots are every target in the yfinance history (pre-July-2024 targets divided by 10 for the "
+          "10-for-1 split); orange dots are targets re-read in the broker's PDF. The blue line is the "
+          "consensus target; the dashed green line is where the stock actually was 12 months after each "
+          "point on the blue line — when green sits below blue, the targets were too high.\n",
+          "## Did bigger upsides deliver bigger returns?\n", f"![Implied vs realized](charts/{c2.name})\n",
+          "Points above the dashed line beat their target within 12 months; points below fell short.\n",
+          "## Scorecard\n", summary_table(overall, "Universe"),
+          "### By year of the call\n", summary_table(by_year, "Year"),
+          "### By broker (≥8 calls with 12-month history; sorted by direction hit rate)\n",
+          summary_table(bro, "Broker"),
+          "## Recent calls verified in broker PDFs\n", f"![Verified PTs](charts/{c3.name})\n",
+          "| Date | Broker | Rating | PT | Prior | Close before call | Implied | 3m | 6m | 12m | "
+          "Touched PT (days) | Price vs PT today |\n|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|"]
+    for r in sc_ver.itertuples():
+        touched = r.days_to_touch is not None and not pd.isna(r.days_to_touch)
+        t = (f"yes ({int(r.days_to_touch)}d)" if touched else "no" if r.window_complete else "not yet")
+        prior = "–" if r.prior_pt is None or pd.isna(r.prior_pt) else f"${r.prior_pt:g}"
+        md.append(f"| [{r.date}]({r.pdf_url}) | {r.broker} | {r.rating} | ${r.pt:g} | {prior} | "
+                  f"${r.p0:,.2f} | {pct(r.implied)} | {pct(r.ret_3m)} | {pct(r.ret_6m)} | {pct(r.ret_12m)} | "
+                  f"{t} | {pct(r.vs_pt_today)} |")
+    md += ["\nEach date links to the broker PDF in the local library; the target and prior target "
+           "were string-matched on the PDF's first pages (cover box, \"price target\" or \"target price\" "
+           "sentence; OCR for image-only PDFs).\n",
+           "## How reliable is the free yfinance history?\n",
+           f"Of the {len(xc)} PDF-verified calls, yfinance carries the same broker and target within ±21 days "
+           f"for {nmatch} ({nmatch / len(xc):.0%}); "
+           f"{(xc['status'] == 'different PT').sum()} show a different target and "
+           f"{(xc['status'] == 'not in yfinance').sum()} are missing. PDF calls that yfinance lacks are "
+           f"added to the scored set so nothing verified is dropped.\n",
+           "| Date | Broker | PDF PT | yfinance PT(s) ±21d | Status | yfinance lag (days) |\n"
+           "|---|---|---:|---|---|---:|"]
+    for r in xc.itertuples():
+        md.append(f"| {r.date} | {r.broker} | ${r.pdf_pt:g} | {r.yf_pt} | {r.status} | "
+                  f"{'' if r.lag_days is None or pd.isna(r.lag_days) else int(r.lag_days)} |")
+    md += ["\n## Method & caveats\n",
+           "- **Close before the call** is the base price (most notes publish pre-market). Returns are price "
+           "only; targets are price targets. Excess return subtracts the PHLX Semiconductor index (^SOX) "
+           "over the same window.\n",
+           "- **Touched PT** = any daily close at or above the target (at or below for targets under the "
+           "price) within 365 days. **On pace** = return ≥ implied upside × days/365.\n",
+           "- **Overlapping calls.** Brokers reiterate the same target many times; each reiteration is a "
+           "separate row, so busy periods weigh more. Results are for one stock and one long AI-driven "
+           "bull run — not a general verdict on analyst skill.\n",
+           "- **yfinance gaps.** The free history misses some notes and posts others days late (see table "
+           "above); calls before 2016 are sparse.\n",
+           f"- **Dropped as data errors:** {len(DROPPED)} call(s) whose implied upside fell outside "
+           f"{pa.UPSIDE_BOUNDS[0]:+.0%} to {pa.UPSIDE_BOUNDS[1]:+.0%} — "
+           + ("; ".join(f"{d['broker']} {d['date']} PT ${d['pt']:,.0f} vs close ${d['p0']:,.2f} "
+                        f"({d['layer']})" for d in DROPPED) or "none")
+           + ". Typically a pre-split target that yfinance posted after the split date.\n",
+           "- The dashed \"price 12 months later\" line stops a year before today by construction.\n",
+           f"- Per-call data: [`{slug}_pt_calls_scored_{asof}.csv`]({slug}_pt_calls_scored_{asof}.csv) · "
+           f"verified calls: [`{a.verified.name}`]({a.verified.name}).\n"]
+    path = a.out_dir / f"{slug}_PT_vs_Price_{asof}.md"
+    path.write_text("\n".join(md), encoding="utf-8")
+    pd.set_option("display.width", 220)
+    print(pd.DataFrame(overall).round(3).to_string())
+    print(pd.DataFrame(by_year)[["group", "calls", "median_implied", "ret_12m", "dir_12m", "touched_12m", "ic_12m"]].round(3).to_string())
+    print(xc["status"].value_counts().to_string())
+    print(f"Report: {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
