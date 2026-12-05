@@ -124,10 +124,22 @@ ol.tl>li{position:relative;margin:0 0 16px;padding-left:10px}
 ol.tl>li .n{position:absolute;left:-31px;top:0;width:22px;height:22px;border-radius:50%;background:var(--ver);color:#111;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
 ol.tl .d{color:var(--muted);font-size:12.5px}ol.tl .t{font-weight:600;margin:1px 0 4px}
 ol.tl ul{margin:0;padding-left:16px;font-size:13.5px}ol.tl ul li{margin:3px 0}
+.popwrap{position:relative}
+.evpop{position:absolute;z-index:5;width:min(460px,calc(100% - 16px));max-height:92%;overflow:auto;background:var(--panel);border:1px solid var(--ver);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px 10px;font-size:13.5px}
+.evpop .x{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
+.evpop .d{color:var(--muted);font-size:12.5px;padding-right:24px}.evpop .t{font-weight:600;margin:2px 0 6px;padding-right:20px}
+.evpop .n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--ver);color:#111;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-right:6px}
+.evst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px;font-size:12px}.evst>div{background:var(--chip);border-radius:6px;padding:5px 7px}.evst span{display:block;color:var(--muted);font-size:11px}.evst b{font-variant-numeric:tabular-nums}.evpop .pos{color:var(--pos)}.evpop .neg{color:var(--neg)}
+.evpt{margin:8px 0 2px}.evpt .h{color:var(--muted);font-size:12px;margin-bottom:2px}.evpt table{font-size:12.5px}.evpt td{padding:4px 6px}.evpt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+@media (max-width:600px){.evst{grid-template-columns:repeat(2,1fr)}.evpop{left:4px!important;width:calc(100% - 8px)}.evpt td{white-space:normal}}
+.evpop ul{margin:0;padding-left:16px}.evpop ul li{margin:4px 0}.evpop .more{font-size:12px;margin-top:6px;display:inline-block}
+ol.tl>li.hl{background:color-mix(in srgb,var(--ver) 14%,transparent);border-radius:6px;transition:background .3s}
 a.src{font-size:12px;white-space:nowrap}.grid2>*{min-width:0}
 .tw{overflow-x:auto;margin:6px 0 10px}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{cursor:pointer;user-select:none}th:hover{color:var(--accent)}th .sa{color:var(--accent)}th .sa2{color:var(--muted);font-size:11px}
+table caption{caption-side:top;text-align:left;color:var(--muted);font-size:12.5px;padding:0 2px 6px}table caption b{color:var(--ink);font-weight:600}
 th:first-child,td:first-child,th.l,td.l{text-align:left}
 th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
 th:hover{color:var(--ink)}
@@ -164,7 +176,7 @@ ul.m li{margin:4px 0}
 
 <section id="sCoh">
 <h2>Calls by half-year</h2>
-<p class="note">What each half-year's targets implied vs what the stock did. 12-month columns use only calls whose full year has passed. <b>Today vs PT</b> = today's close against the median call's target (negative = stock below target). Click a column to sort.</p>
+<p class="note">What each half-year's targets implied vs what the stock did. 12-month columns use only calls whose full year has passed. <b>Today vs PT</b> = today's close against the median call's target (negative = stock below target). Click a header to sort; click another to sort within it (PT, then Broker = each broker's targets, highest first).</p>
 <div class="tw"><table id="tCoh"></table></div>
 </section>
 
@@ -196,8 +208,8 @@ ul.m li{margin:4px 0}
 
 <section>
 <h2>Recent targets, verified in broker PDFs</h2>
-<p class="note">Each step is one broker's target over time. Click a dot to open the broker PDF in the local library.</p>
-<div id="cVer" class="chart"></div>
+<p class="note">Each step is one broker's target over time. Click a diamond to open the broker PDF in the local library, or a numbered circle for what happened that day. Table: click a header to sort; click another to sort within it (PT, then Broker = each broker's targets, highest first).</p>
+<div class="popwrap"><div id="cVer" class="chart"></div><div id="evPop" class="evpop" hidden role="dialog" aria-label="Event details"></div></div>
 <div class="tw"><table id="tVer"></table></div>
 </section>
 
@@ -225,7 +237,7 @@ ul.m li{margin:4px 0}
 
 <section>
 <h2>Broker scorecard</h2>
-<p class="note">Brokers with ≥8 calls that have 12 months of history. Click a column to sort.</p>
+<p class="note">Brokers with ≥8 calls that have 12 months of history. Click a header to sort; click another to sort within it (PT, then Broker = each broker's targets, highest first).</p>
 <div class="tw"><table id="tBro"></table></div>
 </section>
 
@@ -383,7 +395,63 @@ const verTr = [{x: D.price.d.slice(pi), y: D.price.c.slice(pi), name: `${D.ticke
     hovertemplate: '%{text}<extra></extra>'});
 });
 Plotly.newPlot('cVer', verTr, baseLayout(wrap(D.src_ver, fitW('cVer')), {yaxis: {title: 'US$', gridcolor: css('--grid'), zeroline: false}, xaxis: {range: [vStart, lastD], gridcolor: css('--grid')}}), cfg);
-document.getElementById('cVer').on('plotly_click', e => { const u = e.points[0].customdata; if (typeof u === 'string' && u.startsWith('http')) window.open(u, '_blank'); });
+document.getElementById('cVer').on('plotly_click', e => {
+  // Event markers sit on the close line, so a click there may report the price point instead: match by date too.
+  const evHit = e.points.find(q => typeof q.customdata === 'string' && q.customdata.startsWith('evt:'));
+  const evDay = D.ev && !evHit ? (window.evX || []).indexOf(e.points[0].x) : -1;
+  const u = evHit ? evHit.customdata : evDay >= 0 ? 'evt:' + evDay : e.points[0].customdata;
+  if (typeof u === 'string' && u.startsWith('evt:')) showEvPop(+u.slice(4), e.event);
+  else if (typeof u === 'string' && u.startsWith('http')) window.open(u, '_blank');
+});
+// Event info box: opened by clicking a numbered marker; closes on ×, Escape or a click elsewhere.
+// Price context (close on the day, vs the high, 5 days before/20 days after) comes from the same yfinance closes as the chart.
+function evStats(e) {
+  const d = D.price.d, c = D.price.c;
+  let j = d.findIndex(x => x > e.date); j = j < 0 ? d.length - 1 : Math.max(0, j - 1);
+  const chg = (a, b) => (a >= 0 && b < c.length && b > a) ? c[b] / c[a] - 1 : null;
+  const cell = (l, v) => `<div><span>${l}</span><b class="${v == null ? '' : v >= 0 ? 'pos' : 'neg'}">${v == null ? '—' : pct(v)}</b></div>`;
+  const pk = D.ev.peak ? c[j] / D.ev.peak.price - 1 : null;
+  return `<div class="evst"><div><span>Close ${d[j]}</span><b>${usd(c[j])}</b></div>` +
+    (pk != null ? cell('vs high', pk) : '') + cell('5 days before', chg(j - 5, j)) +
+    cell('next 20 days', j + 20 < c.length ? chg(j, j + 20) : null) + '</div>';
+}
+// Verified target changes from 3 days before to 10 days after the event.
+function evPts(e) {
+  const t = new Date(e.date), lo = new Date(t - 3 * 864e5).toISOString().slice(0, 10), hi = new Date(+t + 10 * 864e5).toISOString().slice(0, 10);
+  const g = D.ver.filter(v => v.date >= lo && v.date <= hi);
+  if (!g.length) return '';
+  return `<div class="evpt"><div class="h">Verified target changes, ${lo} to ${hi}</div><table>` + g.map(v => {
+    const ch = v.prior_pt && v.prior_pt !== v.pt ? v.pt / v.prior_pt - 1 : null;
+    return `<tr><td>${v.date}</td><td style="text-align:left"><span class="dot" style="background:${D.bcol[v.broker] || 'var(--ver)'}"></span>${esc(v.broker)}</td>` +
+      `<td>${v.prior_pt && v.prior_pt !== v.pt ? usd(v.prior_pt) + ' → ' : ''}<b>${usd(v.pt)}</b></td>` +
+      `<td class="${ch == null ? '' : ch >= 0 ? 'pos' : 'neg'}">${ch == null ? 'held' : pct(ch)}</td>` +
+      `<td><a class="src" href="${esc(v.pdf_url)}" target="_blank">PDF</a></td></tr>`;
+  }).join('') + '</table></div>';
+}
+const evPop = document.getElementById('evPop');
+function hideEvPop() { evPop.hidden = true; }
+function showEvPop(i, ev) {
+  const e = D.ev.events[i], srcA = it => `<a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
+  evPop.innerHTML = `<button class="x" aria-label="Close">×</button>` +
+    `<div class="d"><span class="n">${i + 1}</span>${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div>` +
+    `<div class="t">${esc(e.title)}</div>${evStats(e)}<ul>${e.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('')}</ul>${evPts(e)}` +
+    `<a class="more" href="#ev${i + 1}">Show in the timeline below ↓</a>`;
+  evPop.hidden = false;
+  const wrap = evPop.parentElement.getBoundingClientRect(), w = evPop.offsetWidth, h = evPop.offsetHeight;
+  let x = (ev && ev.clientX != null ? ev.clientX - wrap.left : wrap.width / 2) + 14;
+  if (x + w > wrap.width - 8) x = Math.max(8, x - w - 28);
+  let y = (ev && ev.clientY != null ? ev.clientY - wrap.top : 60) - h / 2;
+  y = Math.max(8, Math.min(y, wrap.height - h - 8));
+  evPop.style.left = x + 'px'; evPop.style.top = y + 'px';
+  evPop.querySelector('.x').onclick = ev2 => { ev2.stopPropagation(); hideEvPop(); };
+  evPop.querySelector('.more').onclick = ev2 => {
+    ev2.preventDefault(); hideEvPop();
+    const li = document.getElementById('ev' + (i + 1)); li.scrollIntoView({behavior: 'smooth', block: 'center'});
+    li.classList.add('hl'); setTimeout(() => li.classList.remove('hl'), 1800);
+  };
+}
+document.addEventListener('keydown', k => { if (k.key === 'Escape') hideEvPop(); });
+document.addEventListener('click', k => { if (!evPop.hidden && !evPop.contains(k.target) && !k.target.closest('#cVer')) hideEvPop(); });
 
 // ---------- why the stock moved (curated events, each point cites its broker PDF)
 if (!D.ev) document.getElementById('sEv').remove();
@@ -393,7 +461,7 @@ else {
   document.getElementById('evNote').innerHTML = (E.peak ? `High: <b>${usd(E.peak.price)}</b> on ${E.peak.date}. ` : '') +
     'Each point paraphrases the linked broker note; the numbers appear in that source. The numbered markers match the circles on the chart above.';
   document.getElementById('evList').innerHTML = E.events.map((e, i) =>
-    `<li><span class="n">${i + 1}</span><div class="d">${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div><div class="t">${esc(e.title)}</div>` +
+    `<li id="ev${i + 1}"><span class="n">${i + 1}</span><div class="d">${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div><div class="t">${esc(e.title)}</div>` +
     `<ul>${e.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('')}</ul></li>`).join('');
   if (E.before_peak) {
     document.getElementById('bpNote').textContent = E.before_peak.summary;
@@ -401,11 +469,12 @@ else {
   } else { ['bpTitle', 'bpNote', 'bpList'].forEach(id => document.getElementById(id).remove()); }
   // Numbered markers on the verified-targets chart at each event's close.
   const closeOn = d => { let j = D.price.d.findIndex(x => x > d); j = j < 0 ? D.price.d.length - 1 : Math.max(0, j - 1); return [D.price.d[j], D.price.c[j]]; };
-  const pts = E.events.map((e, i) => [...closeOn(e.date), i + 1, e.title]);
+  const pts = E.events.map((e, i) => [...closeOn(e.date), i + 1, `${e.date}: ${esc(e.title)}<br><i>click for details</i>`]);
+  window.evX = pts.map(p => p[0]);
   Plotly.addTraces('cVer', {x: pts.map(p => p[0]), y: pts.map(p => p[1]), mode: 'markers+text', name: 'Events (see list below)',
     text: pts.map(p => String(p[2])), textposition: 'middle center', textfont: {size: 10, color: '#111'},
     marker: {size: 18, color: css('--ver'), line: {width: 1, color: css('--panel')}},
-    customdata: pts.map(p => p[3]), hovertemplate: '%{x}: %{customdata}<extra>event %{text}</extra>'});
+    customdata: pts.map((p, i) => 'evt:' + i), hovertext: pts.map(p => p[3]), hovertemplate: '%{hovertext}<extra>event %{text}</extra>'});
 }
 
 // ---------- scatter
@@ -430,14 +499,39 @@ Plotly.newPlot('cYear', [
   yaxis2: {overlaying: 'y', side: 'right', range: [0, 105], title: 'Reached PT %', showgrid: false},
   xaxis: {type: 'category', gridcolor: css('--grid')}}), cfg);
 
-// ---------- sortable tables
+// ---------- sortable tables (multi-column)
+// Click a header: it becomes the main sort and earlier sorts stay as tie-breakers (so "PT" then "Broker"
+// = grouped by broker, highest target first). Click the main column again to flip it; Shift-click adds a
+// tie-breaker instead. The caption shows the current order and a Reset link.
 function table(id, cols, rows) {
-  const t = document.getElementById(id); let key = null, dir = 1;
+  const t = document.getElementById(id); let keys = [];
+  const colOf = k => cols.find(c => c.k === k);
+  const isNum = k => rows.some(r => typeof r[k] === 'number');
+  const cmp = (a, b) => {
+    for (const {k, dir} of keys) {
+      const x = a[k], y = b[k];
+      if ((x == null) !== (y == null)) return x == null ? 1 : -1;      // blanks always last
+      if (x == null) continue;
+      const d = typeof x === 'string' ? x.localeCompare(y, undefined, {sensitivity: 'base', numeric: true}) : (x > y) - (x < y);
+      if (d) return d * dir;
+    }
+    return 0;
+  };
   const draw = () => {
-    const r = key == null ? rows : [...rows].sort((a, b) => { const x = a[key], y = b[key]; return (x == null) - (y == null) || (x > y ? dir : x < y ? -dir : 0); });
-    t.innerHTML = '<thead><tr>' + cols.map((c, i) => `<th class="${c.l ? 'l' : ''}" data-i="${i}">${c.h}${cols[i].k === key ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+    const r = keys.length ? [...rows].sort(cmp) : rows;
+    const mark = k => { const i = keys.findIndex(q => q.k === k); if (i < 0) return '';
+      const a = keys[i].dir > 0 ? '▲' : '▼'; return i === 0 ? ` <span class="sa">${a}</span>` : ` <span class="sa2">${a}${i + 1}</span>`; };
+    const cap = keys.length ? `<caption>Sorted by ${keys.map(q => `<b>${colOf(q.k).h}</b> ${q.dir > 0 ? '▲' : '▼'}`).join(', then ')} · <a href="#" class="rs">Reset</a></caption>` : '';
+    t.innerHTML = cap + '<thead><tr>' + cols.map((c, i) => `<th class="${c.l ? 'l' : ''}" data-i="${i}" title="Click to sort; Shift-click to add a tie-breaker">${c.h}${mark(c.k)}</th>`).join('') + '</tr></thead><tbody>' +
       r.map(row => '<tr>' + cols.map(c => `<td class="${c.l ? 'l' : ''} ${c.c ? c.c(row[c.k]) : ''}">${c.f ? c.f(row[c.k], row) : esc(row[c.k])}</td>`).join('') + '</tr>').join('') + '</tbody>';
-    t.querySelectorAll('th').forEach(th => th.onclick = () => { const k2 = cols[+th.dataset.i].k; dir = key === k2 ? -dir : -1; key = k2; draw(); });
+    t.querySelectorAll('th').forEach(th => th.onclick = ev => {
+      const k2 = cols[+th.dataset.i].k, i = keys.findIndex(q => q.k === k2), dflt = isNum(k2) ? -1 : 1;
+      if (ev.shiftKey) { if (i >= 0) keys[i].dir *= -1; else keys.push({k: k2, dir: dflt}); }
+      else if (i === 0) keys[0].dir *= -1;
+      else { const old = i > 0 ? keys.splice(i, 1)[0] : null; keys.unshift({k: k2, dir: old ? old.dir : dflt}); }
+      keys = keys.slice(0, 3); draw();
+    });
+    const rs = t.querySelector('a.rs'); if (rs) rs.onclick = ev => { ev.preventDefault(); keys = []; draw(); };
   };
   draw();
 }
