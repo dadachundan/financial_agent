@@ -56,7 +56,7 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "price": {"d": [d.strftime("%Y-%m-%d") for d in p.index], "c": [round(float(x), 2) for x in p.values]},
         "calls": _records(sc[pd.to_datetime(sc["date"]) >= first],
                           ["date", "broker", "rating", "pt", "layer", "p0", "implied", "ret_3m", "ret_6m",
-                           "ret_12m", "touched_12m", "days_to_touch", "window_complete", "vs_pt_today", "pdf_url"]),
+                           "ret_12m", "xs_sec_12m", "touched_12m", "days_to_touch", "window_complete", "vs_pt_today", "pdf_url"]),
         "ver": _records(sc_ver, ["date", "broker", "rating", "pt", "prior_pt", "p0", "implied", "ret_3m",
                                  "ret_6m", "ret_12m", "days_to_touch", "window_complete", "vs_pt_today",
                                  "pdf_url"]),
@@ -232,12 +232,14 @@ ul.m li{margin:4px 0}
 <div class="grid2">
 <section>
 <h2>Implied upside vs what happened</h2>
-<p class="note">Calls with a full 12 months of history. Above the dashed line = the stock beat its target.</p>
+<div class="ctrls trendSw"><span>Return <button data-tr="raw" class="on">Raw</button><button data-tr="adj">Trend removed</button></span></div>
+<p class="note" id="scatNote"></p>
 <div id="cScat" class="chart sm"></div>
 </section>
 <section>
 <h2>By year of the call</h2>
-<p class="note">Median implied upside vs median actual 12-month return, and how often the stock reached the target within a year.</p>
+<div class="ctrls trendSw"><span>Return <button data-tr="raw" class="on">Raw</button><button data-tr="adj">Trend removed</button></span></div>
+<p class="note" id="yearNote"></p>
 <div id="cYear" class="chart sm"></div>
 </section>
 </div>
@@ -508,27 +510,60 @@ else {
     customdata: pts.map((p, i) => 'evt:' + i), hovertext: pts.map(p => p[3]), hovertemplate: '%{hovertext}<extra>event %{text}</extra>'});
 }
 
-// ---------- scatter
+// ---------- scatter + by year, each with a Raw / Trend-removed switch (synced)
+// Raw: the 12-month return. Trend removed: the return minus the sector index, and (by year) the
+// same-quarter rank correlation — calls compared only with calls from the same quarter.
 const s12 = D.calls.filter(c => c.ret_12m != null);
+const SEC = D.sector.short, O = D.o12;
+const ic2 = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2);
+const scatY = mode => s12.map(c => (mode === 'raw' ? c.ret_12m : c.xs_sec_12m) * 100);
 const lo = Math.min(-0.6, ...s12.map(c => c.implied)), hi = Math.max(...s12.map(c => c.implied), ...s12.map(c => c.ret_12m)) + .1;
 Plotly.newPlot('cScat', [
-  {x: s12.map(c => c.implied*100), y: s12.map(c => c.ret_12m*100), mode: 'markers', type: 'scattergl', name: 'Call',
-   marker: {size: 6, opacity: .8, color: s12.map(c => +c.date.slice(0, 4)), colorscale: 'Viridis', colorbar: {title: {text: 'Year', side: 'right'}, thickness: 10}},
-   text: s12.map(callText), hovertemplate: '%{text}<extra></extra>'},
+  {x: s12.map(c => c.implied*100), y: scatY('raw'), mode: 'markers', type: 'scattergl', name: 'Call',
+   marker: {size: 6, opacity: .8, color: s12.map(c => +c.date.slice(0, 4)), colorscale: 'Viridis', colorbar: {title: {text: 'Year', side: 'right'}, thickness: 10, tickformat: 'd', dtick: 1}},
+   text: s12.map(c => callText(c) + `<br>12m minus ${SEC}: ${pct(c.xs_sec_12m)}`), hovertemplate: '%{text}<extra></extra>'},
   {x: [lo*100, hi*100], y: [lo*100, hi*100], mode: 'lines', name: 'Return = implied upside', line: {dash: 'dash', color: css('--ver'), width: 1.2}, hoverinfo: 'skip'},
 ], baseLayout(wrap(D.src_all, fitW('cScat')), {showlegend: false, xaxis: {title: 'Implied upside at call (%)', gridcolor: css('--grid'), zerolinecolor: css('--line')},
-  yaxis: {title: 'Actual 12-month return (%)', gridcolor: css('--grid'), zerolinecolor: css('--line')}, margin: {l: 58, r: 10, t: 10, b: 110}}), cfg);
+  yaxis: {title: 'Actual 12-month return (%)', gridcolor: css('--grid'), zerolinecolor: css('--line'), zerolinewidth: 1}, margin: {l: 58, r: 10, t: 10, b: 110}}), cfg);
 
-// ---------- by year
 const Y = D.years.filter(y => y.n_12m > 0);
-Plotly.newPlot('cYear', [
+const yearTraces = mode => mode === 'raw' ? [
   {x: Y.map(y => y.group), y: Y.map(y => y.median_implied*100), type: 'bar', name: 'Median implied upside', marker: {color: css('--pt')}, hovertemplate: '%{x}: %{y:.1f}%<extra>implied</extra>'},
   {x: Y.map(y => y.group), y: Y.map(y => y.ret_12m*100), type: 'bar', name: 'Median actual 12m return', marker: {color: css('--cons')}, customdata: Y.map(y => y.n_12m), hovertemplate: '%{x}: %{y:.1f}% (n=%{customdata})<extra>actual</extra>'},
   {x: Y.map(y => y.group), y: Y.map(y => y.touched_12m*100), type: 'scatter', mode: 'lines+markers', name: 'Reached target within 12m', yaxis: 'y2', line: {color: css('--ver')}, hovertemplate: '%{x}: %{y:.0f}%<extra>reached PT</extra>'},
-], baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 'group', margin: {l: 52, r: 48, t: 10, b: 110},
-  yaxis: {title: '%', gridcolor: css('--grid'), zerolinecolor: css('--line')},
-  yaxis2: {overlaying: 'y', side: 'right', range: [0, 105], title: 'Reached PT %', showgrid: false},
-  xaxis: {type: 'category', gridcolor: css('--grid')}}), cfg);
+] : [
+  {x: Y.map(y => y.group), y: Y.map(y => y.median_implied*100), type: 'bar', name: 'Median implied upside', marker: {color: css('--pt')}, hovertemplate: '%{x}: %{y:.1f}%<extra>implied</extra>'},
+  {x: Y.map(y => y.group), y: Y.map(y => y.xs_sec_12m*100), type: 'bar', name: `Median 12m return minus ${SEC}`, marker: {color: css('--fwd')}, customdata: Y.map(y => y.n_12m), hovertemplate: `%{x}: %{y:.1f}% (n=%{customdata})<extra>minus ${SEC}</extra>`},
+  {x: Y.map(y => y.group), y: Y.map(y => y.wq_ic_12m), type: 'scatter', mode: 'lines+markers', name: 'Same-quarter rank correlation (right)', yaxis: 'y2', line: {color: css('--ver')}, connectgaps: false,
+   customdata: Y.map(y => [y.wq_n, y.wq_pos == null ? null : Math.round(y.wq_pos * 100)]), hovertemplate: '%{x}: %{y:+.2f} (%{customdata[0]} quarters, positive in %{customdata[1]}%)<extra>same quarter</extra>'},
+];
+// Symmetric left axis in trend-removed mode so its zero lines up with the correlation axis (-1..1).
+const yAbs = 1.1 * Math.max(5, ...Y.map(y => Math.abs((y.xs_sec_12m || 0) * 100)), ...Y.map(y => Math.abs(y.median_implied * 100)));
+const yearLayout = mode => baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 'group', margin: {l: 52, r: 52, t: 10, b: 110},
+  yaxis: Object.assign({title: '%', gridcolor: css('--grid'), zerolinecolor: css('--line')}, mode === 'raw' ? {} : {range: [-yAbs, yAbs]}),
+  yaxis2: mode === 'raw' ? {overlaying: 'y', side: 'right', range: [0, 105], title: 'Reached PT %', showgrid: false}
+                         : {overlaying: 'y', side: 'right', range: [-1, 1], title: 'Rank correlation', showgrid: false, zeroline: true, zerolinecolor: css('--ver'), zerolinewidth: 1},
+  xaxis: {type: 'category', gridcolor: css('--grid')}});
+Plotly.newPlot('cYear', yearTraces('raw'), yearLayout('raw'), cfg);
+
+const NOTES = {
+  raw: [`Calls with a full 12 months of history. Above the dashed line = the stock beat its target. ${pct0(O.pos_12m)} of these calls were followed by a rise and ${pct0(O.beat_12m)} beat their implied upside${O.pos_12m >= 0.7 ? ', so in a long rally this mostly shows the trend' : O.pos_12m <= 0.3 ? ', so in a long slide this mostly shows the trend' : ''} (rank correlation ${ic2(O.ic_12m)}).`,
+        'Median implied upside vs median actual 12-month return, and how often the stock reached the target within a year.'],
+  adj: [`Return minus the ${esc(D.sector.label)} (${SEC}): above zero = beat the sector. ${pct0(O.beat_sec_12m)} of calls beat ${SEC}; rank correlation with implied upside ${ic2(O.ic_xs_12m)}. Comparing only calls from the same quarter: median ${ic2(O.wq_ic_12m)}, positive in ${pct0(O.wq_pos)} of ${O.wq_n} quarters.`,
+        `Bars: median 12-month return minus ${SEC}. Line (right axis): within each quarter, did calls with more upside beat calls with less? Median of that year's quarters with ≥4 completed calls; above 0 = yes.`],
+};
+function setTrend(mode) {
+  document.querySelectorAll('.trendSw button').forEach(b => b.classList.toggle('on', b.dataset.tr === mode));
+  document.getElementById('scatNote').innerHTML = NOTES[mode][0];
+  document.getElementById('yearNote').innerHTML = NOTES[mode][1];
+  Plotly.restyle('cScat', {y: [scatY(mode)]}, [0]);
+  Plotly.restyle('cScat', {x: [mode === 'raw' ? [lo*100, hi*100] : [lo*100, hi*100]], y: [mode === 'raw' ? [lo*100, hi*100] : [0, 0]],
+                           name: [mode === 'raw' ? 'Return = implied upside' : `Return = ${SEC}`]}, [1]);
+  Plotly.relayout('cScat', {'yaxis.title': {text: mode === 'raw' ? 'Actual 12-month return (%)' : `12-month return minus ${SEC} (%)`}});
+  Plotly.react('cYear', yearTraces(mode), yearLayout(mode), cfg);
+}
+document.querySelectorAll('.trendSw button').forEach(b => b.onclick = () => setTrend(b.dataset.tr));
+setTrend('raw');
 
 // ---------- sortable tables (multi-column)
 // Click a header: it becomes the main sort and earlier sorts stay as tie-breakers (so "PT" then "Broker"

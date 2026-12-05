@@ -189,8 +189,35 @@ def summarize(s: pd.DataFrame, label: str) -> dict:
     d["touched_12m"] = t.astype(float).mean() if len(t) else np.nan
     d["n_touch"] = len(t)
     d["ic_12m"] = pa.spearman(s["implied"], s["ret_12m"])
+    # Trend-removed views: vs the sector index, and calls compared only with calls from the same quarter.
+    d["ic_xs_12m"] = pa.spearman(s["implied"], s["xs_sec_12m"])
+    k12 = s["ret_12m"].notna()
+    d["pos_12m"] = (s.loc[k12, "ret_12m"] > 0).mean() if k12.any() else np.nan
+    d["beat_12m"] = (s.loc[k12, "ret_12m"] >= s.loc[k12, "implied"]).mean() if k12.any() else np.nan
+    d["beat_sec_12m"] = (s.loc[k12, "xs_sec_12m"] > 0).mean() if k12.any() else np.nan
+    d.update(within_period_ic(s))
     d["median_pt_error_12m"] = s["pt_error_12m"].median() if "pt_error_12m" in s else np.nan
     return d
+
+
+def within_period_ic(s: pd.DataFrame, ycol: str = "ret_12m", min_n: int = 4) -> dict:
+    """Rank correlation of implied upside vs 12m return among calls made in the SAME quarter.
+
+    Every call in a quarter faced the same market, so a steady uptrend (or crash) cancels out:
+    this asks only "did the brokers with more upside beat the brokers with less, at the same time?".
+    Returns the median over quarters with >= min_n completed calls, the share of those quarters
+    where it was positive, and how many quarters qualified.
+    """
+    k = s[s[ycol].notna()]
+    ics = []
+    for _, g in k.groupby(pd.to_datetime(k["date"]).dt.to_period("Q")):
+        if len(g) >= min_n:
+            v = pa.spearman(g["implied"], g[ycol]) if len(g) >= 5 else float(g["implied"].rank().corr(g[ycol].rank()))
+            if not math.isnan(v):
+                ics.append(v)
+    a = np.array(ics)
+    return {"wq_ic_12m": float(np.median(a)) if len(a) else np.nan,
+            "wq_pos": float((a > 0).mean()) if len(a) else np.nan, "wq_n": len(a)}
 
 
 def period_label(dates, freq: str) -> pd.Series:
@@ -576,17 +603,41 @@ def split_note(splits: pd.Series) -> str:
     return " (" + "; ".join(parts) + ")"
 
 
+def trend_md(o: dict, tk: str) -> list[str]:
+    """How much of the hit rate is just the stock's trend? Raw vs sector-adjusted vs same-quarter."""
+    sec = SECTOR["short"]
+    wq = ("–" if math.isnan(o["wq_ic_12m"]) else
+          f"{o['wq_ic_12m']:+.2f}, positive in {pct(o['wq_pos'], False)} of {o['wq_n']} quarters")
+    return ["### Taking out the trend\n",
+            ("In a long rally almost every Buy looks right, so the raw picture above mostly shows the trend. "
+             if o["pos_12m"] >= 0.7 else
+             "In a long slide almost every Buy looks wrong, so the raw picture above mostly shows the trend. "
+             if o["pos_12m"] <= 0.3 else
+             "The stock went both ways, so the raw picture is a fairer test, but it still mixes skill with the market. ")
+            + f"Of the {o['n_12m']} calls with a full year of history, {pct(o['pos_12m'], False)} were followed by a "
+            f"rise and {pct(o['beat_12m'], False)} beat the upside their target implied.\n",
+            "| View | What it asks | Result |\n|---|---|---|",
+            f"| Raw | Did bigger implied upside mean a bigger 12-month return? | rank correlation {o['ic_12m']:+.2f} |",
+            f"| Minus {sec} | Same, after subtracting the {SECTOR['label']} | rank correlation {o['ic_xs_12m']:+.2f}; "
+            f"{pct(o['beat_sec_12m'], False)} of calls beat {sec} |",
+            f"| Same quarter | Among calls made in the same quarter, did more upside beat less? | median {wq} |",
+            "",
+            "The same-quarter view is the cleanest test of skill: every call in a quarter faced the same market, "
+            f"so {tk}'s trend cancels out. The interactive version switches both charts to the trend-removed view.\n"]
+
+
 def summary_table(rows: list[dict], label: str) -> str:
     h = (f"| {label} | Calls | Median implied upside | Median 3m / 6m / 12m return | "
          f"Median 12m vs {SECTOR['short']} | Right direction at 12m | On pace at 12m | Touched PT within 12m | "
-         "IC 12m |\n|---|---:|---:|---|---:|---:|---:|---:|---:|\n")
+         "IC 12m | Same-quarter IC (quarters) |\n|---|---:|---:|---|---:|---:|---:|---:|---:|---:|\n")
     lines = []
     for r in rows:
         ic = "–" if math.isnan(r["ic_12m"]) else f"{r['ic_12m']:+.2f}"
         lines.append(f"| {r['group']} | {r['calls']} | {pct(r['median_implied'])} | "
                      f"{pct(r['ret_3m'])} / {pct(r['ret_6m'])} / {pct(r['ret_12m'])} (n={r['n_12m']}) | "
                      f"{pct(r['xs_sec_12m'])} | {pct(r['dir_12m'], False)} | {pct(r['pace_12m'], False)} | "
-                     f"{pct(r['touched_12m'], False)} (n={r['n_touch']}) | {ic} |")
+                     f"{pct(r['touched_12m'], False)} (n={r['n_touch']}) | {ic} | "
+                     + ("–" if math.isnan(r["wq_ic_12m"]) else f"{r['wq_ic_12m']:+.2f} ({r['wq_n']})") + " |")
     return h + "\n".join(lines) + "\n"
 
 
@@ -742,6 +793,7 @@ def main() -> int:
           *behaviour_md(fol, abv, tk, latest.consensus_pt / last - 1),
           "## Did bigger upsides deliver bigger returns?\n", f"![Implied vs realized](charts/{c2.name})\n",
           "Points above the dashed line beat their target within 12 months; points below fell short.\n",
+          *trend_md(o12, tk),
           "## Scorecard\n", summary_table(overall, "Universe"),
           "### By year of the call\n", summary_table(by_year, "Year"),
           "### By broker (≥8 calls with 12-month history; sorted by direction hit rate)\n",

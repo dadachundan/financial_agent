@@ -79,26 +79,38 @@ Only 7 targets sat below the price, 5 of them with a Hold-type rating. Of the 4 
 
 Points above the dashed line beat their target within 12 months; points below fell short.
 
+### Taking out the trend
+
+The stock went both ways, so the raw picture is a fairer test, but it still mixes skill with the market. Of the 49 calls with a full year of history, 49% were followed by a rise and 39% beat the upside their target implied.
+
+| View | What it asks | Result |
+|---|---|---|
+| Raw | Did bigger implied upside mean a bigger 12-month return? | rank correlation +0.51 |
+| Minus XLV | Same, after subtracting the Health Care Select Sector SPDR ETF | rank correlation +0.41; 37% of calls beat XLV |
+| Same quarter | Among calls made in the same quarter, did more upside beat less? | median +0.63, positive in 83% of 6 quarters |
+
+The same-quarter view is the cleanest test of skill: every call in a quarter faced the same market, so TEM's trend cancels out. The interactive version switches both charts to the trend-removed view.
+
 ## Scorecard
 
-| Universe | Calls | Median implied upside | Median 3m / 6m / 12m return | Median 12m vs XLV | Right direction at 12m | On pace at 12m | Touched PT within 12m | IC 12m |
-|---|---:|---:|---|---:|---:|---:|---:|---:|
-| All calls | 99 | +18.4% | +5.8% / +17.1% / -1.5% (n=49) | -12.9% | 57% | 39% | 84% (n=49) | +0.51 |
-| PDF-verified only | 2 | -11.1% | +30.3% / +58.3% / – (n=0) | – | – | – | – (n=0) | – |
+| Universe | Calls | Median implied upside | Median 3m / 6m / 12m return | Median 12m vs XLV | Right direction at 12m | On pace at 12m | Touched PT within 12m | IC 12m | Same-quarter IC (quarters) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| All calls | 99 | +18.4% | +5.8% / +17.1% / -1.5% (n=49) | -12.9% | 57% | 39% | 84% (n=49) | +0.51 | +0.63 (6) |
+| PDF-verified only | 2 | -11.1% | +30.3% / +58.3% / – (n=0) | – | – | – | – (n=0) | – | – |
 
 ### By year of the call
 
-| Year | Calls | Median implied upside | Median 3m / 6m / 12m return | Median 12m vs XLV | Right direction at 12m | On pace at 12m | Touched PT within 12m | IC 12m |
-|---|---:|---:|---|---:|---:|---:|---:|---:|
-| 2024 | 17 | +26.5% | +40.1% / +17.1% / +71.2% (n=17) | +82.0% | 100% | 100% | 100% (n=17) | +0.38 |
-| 2025 | 34 | +14.2% | -5.4% / -15.6% / -13.8% (n=32) | -30.9% | 34% | 6% | 75% (n=32) | +0.42 |
-| 2026 | 48 | +22.4% | +5.2% / +18.7% / – (n=0) | – | – | – | – (n=0) | – |
+| Year | Calls | Median implied upside | Median 3m / 6m / 12m return | Median 12m vs XLV | Right direction at 12m | On pace at 12m | Touched PT within 12m | IC 12m | Same-quarter IC (quarters) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| 2024 | 17 | +26.5% | +40.1% / +17.1% / +71.2% (n=17) | +82.0% | 100% | 100% | 100% (n=17) | +0.38 | +0.52 (2) |
+| 2025 | 34 | +14.2% | -5.4% / -15.6% / -13.8% (n=32) | -30.9% | 34% | 6% | 75% (n=32) | +0.42 | +0.67 (4) |
+| 2026 | 48 | +22.4% | +5.2% / +18.7% / – (n=0) | – | – | – | – (n=0) | – | – |
 
 ### By broker (≥8 calls with 12-month history; sorted by direction hit rate)
 
-| Broker | Calls | Median implied upside | Median 3m / 6m / 12m return | Median 12m vs XLV | Right direction at 12m | On pace at 12m | Touched PT within 12m | IC 12m |
-|---|---:|---:|---|---:|---:|---:|---:|---:|
-| Needham | 15 | +41.3% | +24.9% / +20.4% / +1.6% (n=8) | -4.6% | 50% | 38% | 88% (n=8) | +0.67 |
+| Broker | Calls | Median implied upside | Median 3m / 6m / 12m return | Median 12m vs XLV | Right direction at 12m | On pace at 12m | Touched PT within 12m | IC 12m | Same-quarter IC (quarters) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| Needham | 15 | +41.3% | +24.9% / +20.4% / +1.6% (n=8) | -4.6% | 50% | 38% | 88% (n=8) | +0.67 | – |
 
 ## Recent calls verified in broker PDFs
 

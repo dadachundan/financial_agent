@@ -135,3 +135,16 @@ def test_above_price_stats_by_rating_and_below_outcomes():
     assert a["below_done"] == 1 and a["below_done_rose"] == 1.0
     assert [r["calls"] for r in a["rows"]] == [2, 2, 0]  # no unrecognised ratings → no extra row
     assert len(a["below_open"]) == 1 and a["below_open"][0]["broker"] == "D"
+
+
+def test_within_period_ic_ignores_the_common_trend():
+    # Two quarters; in each, a big uptrend lifts every call, but within the quarter more upside
+    # always means more return -> same-quarter IC = +1 even though raw levels differ wildly.
+    rows = []
+    for q, base in (("2025-01-15", 0.5), ("2025-04-15", -0.3)):
+        for i, imp in enumerate([0.05, 0.10, 0.20, 0.30]):
+            rows.append({"date": q, "implied": imp, "ret_12m": base + i * 0.05})
+    s = pd.DataFrame(rows)
+    r = tr.within_period_ic(s)
+    assert r["wq_n"] == 2 and r["wq_pos"] == 1.0 and abs(r["wq_ic_12m"] - 1.0) < 1e-9
+    assert tr.within_period_ic(s.iloc[:3])["wq_n"] == 0  # fewer than 4 calls in the quarter
