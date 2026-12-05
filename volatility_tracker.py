@@ -15,13 +15,21 @@ import numpy as np
 import pandas as pd
 
 NY = ZoneInfo('America/New_York')
-DEFAULT_TICKERS = ['SPY', 'QQQ', 'TEM', 'NVDA', 'MSFT', 'MU', 'AVGO', 'TSLA']
+GROUPS = {'Broad market': ['SPY', 'QQQ', 'IWM'], 'Semiconductors': ['SMH', 'SOXX'],
+          'Technology': ['XLK'], 'Financials': ['XLF'], 'Healthcare': ['XLV'],
+          'Biotechnology': ['XBI'], 'Consumer discretionary': ['XLY'],
+          'Energy': ['XLE'], 'Gold': ['GLD'], 'Treasury bonds': ['TLT'],
+          'Individual stocks': ['NVDA', 'MU', 'AVGO', 'MSFT', 'TEM', 'TSLA']}
+DEFAULT_TICKERS = [symbol for group in GROUPS.values() for symbol in group]
 TARGET_DAYS = 30
 MIN_PERCENTILE_OBS = 60
 FIELDS = ['date', 'ticker', 'snapshot_utc', 'spot', 'hv20', 'iv30',
           'iv_hv_ratio', 'iv_percentile', 'iv_history_n', 'move30_pct',
           'move30_usd', 'expiry_near', 'expiry_far', 'iv_near', 'iv_far']
 
+BASE_FIELDS = FIELDS.copy()
+FIELDS += ['iv7', 'iv90', 'iv7_iv30', 'median_iv30', 'iv_median_ratio',
+           'iv_change_daily', 'iv_change_weekly']
 
 def hv20(adjusted_close: pd.Series) -> float:
     """Sample standard deviation of 20 log returns, annualized on 252 sessions."""
@@ -63,12 +71,12 @@ def interpolate_iv(d1: int, iv1: float, d2: int, iv2: float, target: int = 30) -
     return float(np.sqrt(((1-weight)*d1*iv1**2 + weight*d2*iv2**2) / target))
 
 
-def constant_maturity_iv(ticker, spot: float, session: date) -> tuple:
+def constant_maturity_iv(ticker, spot: float, session: date, target: int = 30) -> tuple:
     """Use nearest valid expiries bracketing 30 days; no extrapolation."""
     dates = [(date.fromisoformat(e) - session, e) for e in ticker.options]
-    candidates = [(delta.days, e) for delta, e in dates if 7 <= delta.days <= 60]
-    near = sorted((x for x in candidates if x[0] <= TARGET_DAYS), reverse=True)
-    far = sorted(x for x in candidates if x[0] >= TARGET_DAYS)
+    candidates = [(delta.days, e) for delta, e in dates if 1 <= delta.days <= max(60, target + 60)]
+    near = sorted((x for x in candidates if x[0] <= target), reverse=True)
+    far = sorted(x for x in candidates if x[0] >= target)
     cache = {}
     errors = []
 
@@ -88,10 +96,10 @@ def constant_maturity_iv(ticker, spot: float, session: date) -> tuple:
     a, b = first_valid(near), first_valid(far)
     if a is None or b is None:
         detail = '; '.join(errors[:3])
-        raise ValueError('No valid expiries bracketing 30 days. ' + detail)
+        raise ValueError(f'No valid expiries bracketing {target} days. ' + detail)
     d1, e1, iv1 = a
     d2, e2, iv2 = b
-    return interpolate_iv(d1, iv1, d2, iv2), e1, e2, iv1, iv2
+    return interpolate_iv(d1, iv1, d2, iv2, target), e1, e2, iv1, iv2
 
 
 def percentile(current: float, history: pd.DataFrame, ticker: str, session: date) -> tuple:
@@ -136,20 +144,55 @@ def collect(symbol: str, session: date, history: pd.DataFrame) -> dict:
     iv, e1, e2, iv1, iv2 = constant_maturity_iv(ticker, spot, session)
     pct, n = percentile(iv, history, symbol, session)
     move = iv * np.sqrt(TARGET_DAYS/365)
-    return dict(date=session.isoformat(), ticker=symbol,
+    extra = historical_metrics(iv, history, symbol, session)
+    for horizon in (7, 90):
+        try:
+            extra[f'iv{horizon}'] = constant_maturity_iv(ticker, spot, session, horizon)[0]
+        except ValueError:
+            extra[f'iv{horizon}'] = np.nan
+    extra['iv7_iv30'] = extra['iv7'] / iv
+    return dict(**extra, date=session.isoformat(), ticker=symbol,
                 snapshot_utc=datetime.now(ZoneInfo('UTC')).isoformat(timespec='seconds'),
                 spot=spot, hv20=hv, iv30=iv, iv_hv_ratio=iv/hv if hv > 0 else np.nan,
                 iv_percentile=pct, iv_history_n=n, move30_pct=move, move30_usd=spot*move,
                 expiry_near=e1, expiry_far=e2, iv_near=iv1, iv_far=iv2)
 
 
+def historical_metrics(current, history, symbol, session):
+    """Changes use exact previous NYSE session and five sessions ago, in pp."""
+    import pandas_market_calendars as mcal
+    result = dict.fromkeys(['median_iv30', 'iv_median_ratio',
+                           'iv_change_daily', 'iv_change_weekly'], np.nan)
+    if history.empty:
+        return result
+    subset = history[history.ticker == symbol].copy()
+    subset['date'] = pd.to_datetime(subset.date, errors='coerce').dt.date
+    subset['iv30'] = pd.to_numeric(subset.iv30, errors='coerce')
+    subset = subset[(subset.date < session) &
+                    (subset.date >= session - timedelta(days=365)) &
+                    np.isfinite(subset.iv30) & (subset.iv30 > 0)]
+    subset = subset.sort_values('date').drop_duplicates('date', keep='last').tail(252)
+    if len(subset) >= MIN_PERCENTILE_OBS:
+        median = float(subset.iv30.median())
+        result.update(median_iv30=median, iv_median_ratio=current / median)
+    schedule = mcal.get_calendar('NYSE').schedule(
+        start_date=session-timedelta(days=20), end_date=session-timedelta(days=1))
+    values = subset.set_index('date').iv30
+    for offset, field in [(1, 'iv_change_daily'), (5, 'iv_change_weekly')]:
+        if len(schedule) >= offset:
+            previous = values.get(schedule.index[-offset].date())
+            if previous is not None:
+                result[field] = (current - previous) * 100
+    return result
+
+
 def read_history(path: Path) -> pd.DataFrame:
     if not path.exists():
         return pd.DataFrame(columns=FIELDS)
     history = pd.read_csv(path, dtype={'date': str, 'ticker': str})
-    if not set(FIELDS).issubset(history.columns):
+    if not set(BASE_FIELDS).issubset(history.columns):
         raise ValueError(f'{path} has an incompatible schema')
-    return history[FIELDS]
+    return history.reindex(columns=FIELDS)
 
 
 def save_history(path: Path, history: pd.DataFrame, current: pd.DataFrame):

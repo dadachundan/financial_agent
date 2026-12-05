@@ -13,6 +13,8 @@ Collection persists only 20–180 minutes after the NYSE close on that trading d
 Use `python volatility_tracker.py TEM --preview` to fetch indicative values outside that window without saving.
 The dashboard's reload button rereads saved data; it does not collect data. Collection is manual; no background schedule is installed.
 
-The supplied tracker is preserved unchanged. IV percentiles require 60 valid prior observations; unavailable values appear as “Building history.”
+The tracker supports 19 default assets, with 7/30/90-day ATM IV and backwards-compatible loading of the original CSV schema. IV percentiles require 60 valid prior observations; unavailable values appear as “Building history.”
 Every row displays its own session date so older observations remain identifiable. Demo data is never written into the history CSV.
 Yahoo options quotes may be stale or delayed. Live retrieval has not been verified as part of the dashboard implementation.
+
+Daily and weekly IV changes use the exact previous and fifth previous NYSE sessions, expressed in percentage points. Missing reference sessions remain unavailable. Historical median ratios require 60 prior observations. Missing expiry brackets produce unavailable IV7 or IV90 without discarding valid IV30.
