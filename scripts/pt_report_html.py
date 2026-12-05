@@ -168,8 +168,8 @@ ul.m li{margin:4px 0}
 
 <section>
 <h2>Targets vs the actual share price</h2>
-<div class="ctrls"><span>Range <button data-y="1">1Y</button><button data-y="3">3Y</button><button data-y="5">5Y</button><button data-y="0" class="on">All</button></span><span>Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span></div>
-<p class="note">Each dot is one broker target, <b>coloured by broker</b> (grey = other brokers). <b>Circles</b> come from the Yahoo analyst history (pre-split targets divided by the split ratio); <b>diamonds</b> were re-read in the broker PDF. Click a broker in the legend to hide it, double-click to show only that broker. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
+<div class="ctrls"><span>Range <button data-y="1">1Y</button><button data-y="3">3Y</button><button data-y="5">5Y</button><button data-y="0" class="on">All</button></span><span>Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span><span>Brokers <button id="bShowAll">Show all</button><button id="bHideAll">Hide all</button></span></div>
+<p class="note">Each dot is one broker target, <b>coloured by broker</b> (grey = other brokers). <b>Circles</b> come from the Yahoo analyst history (pre-split targets divided by the split ratio); <b>diamonds</b> were re-read in the broker PDF. Click a broker in the legend to hide it, double-click to show only that broker; <b>Hide all</b> clears every broker so you can click one back on. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
 <div id="hLeg" class="hleg"></div>
 <div id="cHist" class="chart"></div>
 </section>
@@ -351,6 +351,17 @@ if (!histLayout.showlegend) {
     Plotly.restyle('cHist', {visible: off ? true : 'legendonly'}, idx);
   });
 }
+// Show all / Hide all broker targets (price + consensus lines stay on).
+const brokerIdx = hist.map((t, i) => [t, i]).filter(([t]) => t.legendgroup && !t.legendgroup.startsWith('_key')).map(([, i]) => i);
+function setBrokers(on) {
+  Plotly.restyle('cHist', {visible: on ? true : 'legendonly'}, brokerIdx);
+  document.querySelectorAll('#hLeg span').forEach(el => {
+    const t = hist.find(u => u.name === el.textContent.slice(el.querySelector('i').textContent.length));
+    if (t && t.legendgroup && !t.legendgroup.startsWith('_key')) el.classList.toggle('off', !on);
+  });
+}
+bShowAll.onclick = () => setBrokers(true);
+bHideAll.onclick = () => setBrokers(false);
 let scale = 'log', win = [D.price.d[0], D.price.d[D.price.d.length-1]];
 function yFit() {
   const inW = d => d >= win[0] && d <= win[1], v = [];
