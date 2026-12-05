@@ -7,6 +7,7 @@ Yahoo option quotes/IVs are indicative and may be delayed or stale.
 from __future__ import annotations
 
 import argparse
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,7 +20,10 @@ GROUPS = {'Broad market': ['SPY', 'QQQ', 'IWM'], 'Semiconductors': ['SMH', 'SOXX
           'Technology': ['XLK'], 'Financials': ['XLF'], 'Healthcare': ['XLV'],
           'Biotechnology': ['XBI'], 'Consumer discretionary': ['XLY'],
           'Energy': ['XLE'], 'Gold': ['GLD'], 'Treasury bonds': ['TLT'],
-          'Individual stocks': ['NVDA', 'MU', 'AVGO', 'MSFT', 'TEM', 'TSLA']}
+          'AI and platforms': ['MSFT', 'META', 'GOOGL', 'AMZN', 'TEM', 'TSLA', 'PLTR', 'ORCL'],
+          'Chip stocks': ['NVDA', 'MU', 'AVGO', 'AMD', 'INTC', 'QCOM', 'ARM', 'TSM', 'ASML', 'AMAT', 'LRCX', 'KLAC', 'MRVL', 'ADI', 'TXN', 'NXPI', 'ON'],
+          'Optical and networking': ['COHR', 'LITE', 'CIEN', 'ANET', 'CSCO'],
+          'Software': ['CRM', 'ADBE', 'NOW', 'SNOW', 'DDOG', 'CRWD', 'PANW', 'NET', 'ZS', 'MDB']}
 DEFAULT_TICKERS = [symbol for group in GROUPS.values() for symbol in group]
 TARGET_DAYS = 30
 MIN_PERCENTILE_OBS = 60
@@ -30,6 +34,8 @@ FIELDS = ['date', 'ticker', 'snapshot_utc', 'spot', 'hv20', 'iv30',
 BASE_FIELDS = FIELDS.copy()
 FIELDS += ['iv7', 'iv90', 'iv7_iv30', 'median_iv30', 'iv_median_ratio',
            'iv_change_daily', 'iv_change_weekly']
+
+FIELDS += ['iv14', 'iv60', 'iv180']
 
 def hv20(adjusted_close: pd.Series) -> float:
     """Sample standard deviation of 20 log returns, annualized on 252 sessions."""
@@ -71,20 +77,27 @@ def interpolate_iv(d1: int, iv1: float, d2: int, iv2: float, target: int = 30) -
     return float(np.sqrt(((1-weight)*d1*iv1**2 + weight*d2*iv2**2) / target))
 
 
-def constant_maturity_iv(ticker, spot: float, session: date, target: int = 30) -> tuple:
-    """Use nearest valid expiries bracketing 30 days; no extrapolation."""
+def constant_maturity_iv(ticker, spot: float, session: date, target: int = 30, cache=None) -> tuple:
+    """Use nearest valid expiries bracketing the target maturity; no extrapolation."""
     dates = [(date.fromisoformat(e) - session, e) for e in ticker.options]
     candidates = [(delta.days, e) for delta, e in dates if 1 <= delta.days <= max(60, target + 60)]
     near = sorted((x for x in candidates if x[0] <= target), reverse=True)
     far = sorted(x for x in candidates if x[0] >= target)
-    cache = {}
+    cache = {} if cache is None else cache
     errors = []
 
     def first_valid(candidates):
         for days, exp in candidates:
             if exp not in cache:
                 try:
-                    chain = ticker.option_chain(exp)
+                    for attempt in range(3):
+                        try:
+                            chain = ticker.option_chain(exp)
+                            break
+                        except Exception as exc:
+                            if attempt == 2 or not any(word in str(exc).lower() for word in ('429', 'rate limit', 'too many')):
+                                raise
+                            time.sleep(2 ** (attempt + 1))
                     cache[exp] = atm_iv(chain.calls, chain.puts, spot)
                 except Exception as exc:
                     cache[exp] = None
@@ -141,13 +154,14 @@ def collect(symbol: str, session: date, history: pd.DataFrame) -> dict:
     if not np.isfinite(spot) or spot <= 0:
         raise ValueError('Invalid spot price')
     hv = hv20(prices['Adj Close'])
-    iv, e1, e2, iv1, iv2 = constant_maturity_iv(ticker, spot, session)
+    chain_cache = {}
+    iv, e1, e2, iv1, iv2 = constant_maturity_iv(ticker, spot, session, cache=chain_cache)
     pct, n = percentile(iv, history, symbol, session)
     move = iv * np.sqrt(TARGET_DAYS/365)
     extra = historical_metrics(iv, history, symbol, session)
-    for horizon in (7, 90):
+    for horizon in (7, 14, 60, 90, 180):
         try:
-            extra[f'iv{horizon}'] = constant_maturity_iv(ticker, spot, session, horizon)[0]
+            extra[f'iv{horizon}'] = constant_maturity_iv(ticker, spot, session, horizon, cache=chain_cache)[0]
         except ValueError:
             extra[f'iv{horizon}'] = np.nan
     extra['iv7_iv30'] = extra['iv7'] / iv
@@ -219,6 +233,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('tickers', nargs='*', default=DEFAULT_TICKERS)
     parser.add_argument('--csv', type=Path, default=Path('volatility_history.csv'))
+    parser.add_argument('--sqlite', type=Path, help='Optional SQLite snapshot mirror')
     parser.add_argument('--preview', action='store_true', help='Fetch indicative values; do not save history')
     args = parser.parse_args()
     now = datetime.now(NY)
@@ -245,6 +260,9 @@ def main():
     print_summary(current)
     if not args.preview:
         save_history(args.csv, history, current)
+        if args.sqlite:
+            from volatility_storage import store_snapshots
+            store_snapshots(args.sqlite, current)
         print(f'\nSaved {len(current)} observations to {args.csv.resolve()}')
     if failed:
         print('Failed tickers: ' + ', '.join(failed))

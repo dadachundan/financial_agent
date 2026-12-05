@@ -18,3 +18,19 @@ Every row displays its own session date so older observations remain identifiabl
 Yahoo options quotes may be stale or delayed. Live retrieval has not been verified as part of the dashboard implementation.
 
 Daily and weekly IV changes use the exact previous and fifth previous NYSE sessions, expressed in percentage points. Missing reference sessions remain unavailable. Historical median ratios require 60 prior observations. Missing expiry brackets produce unavailable IV7 or IV90 without discarding valid IV30.
+
+## Interactive risk dashboard
+
+Install `pip install -r requirements-volatility.txt`, then run:
+
+```sh
+streamlit run volatility_dashboard.py --server.port 5002 --server.address 127.0.0.1
+```
+
+The dashboard starts in clearly labeled synthetic demo mode. Choose Saved CSV to use collected history. Filters control the asset universe and exact snapshot session; missing observations are never carried forward. Six maturities (7, 14, 30, 60, 90 and 180 calendar days) support absolute and normalized curves, heatmaps, historical series, forward variance estimates, and daily-change threshold flags. Percentile heatmaps require 60 prior observations for each asset and maturity.
+
+The default collector universe contains 53 assets. Option-chain results are cached within each ticker collection across maturities, with up to three attempts and exponential backoff for explicit rate-limit errors. Failed maturities remain missing. This is not a persistent market-data cache. Collect once per session; the dashboard never requests Yahoo data. Live retrieval has not been validated.
+
+Use `python volatility_tracker.py --sqlite db/volatility.db` to also mirror successful snapshots to SQLite, keyed by session and ticker. CSV remains the dashboard source. Original CSV schemas load with blank new maturity columns.
+
+Upload an event CSV with `date,event,ticker` columns (ISO dates; `ALL` for macro events). The event timeline uses the same calendar-day origin as forward intervals. No external event feed or predictive signal is configured. Negative forward variance differences are unavailable, never silently clamped to zero.
