@@ -208,25 +208,35 @@ The same-quarter view is the cleanest test of skill: every call in a quarter fac
 
 Each date links to the broker PDF in the local library; the target and prior target were string-matched on the PDF's first pages (cover box, "price target" or "target price" sentence; OCR for image-only PDFs).
 
-## Why the stock fell after the June 2026 high — what the broker notes said
+## Why the stock fell after the June 2026 high — what the filings, calls, news and broker notes said
 
-High: $481.57 on 2026-06-02. Each point below paraphrases the cited source (broker note, yahoo analyst history); the numbers appear in that source.
+High: $481.57 on 2026-06-02. Each point below paraphrases the cited source (broker note, earnings call, company filing, news report, yahoo analyst history); the numbers appear in that source.
 
-*Curated by reading each broker PDF (first pages; OCR for image-only notes). Numbers in each item appear in the cited source.*
+*Broker-note items were curated by reading each PDF (first pages; OCR for image-only notes). Filing, call and news items paraphrase the linked page; numbers in every item appear in its cited source. Not explained by any source here: the −5.1% day on 2026-06-10, −5.0% on 2026-07-16, −5.9% on 2026-08-14 and +5.4% on 2026-12-01.*
 
 **2026-06-03 — FQ2 results: guidance below what investors expected** (after-hours $413.21 vs the $479.23 close)
 
 - July-quarter AI sales guided to $16.0B vs consensus $16.3B; gross margin guided down 300bp to 74.0% vs consensus 76.8% as custom-chip mix rises. After hours the stock was at $413.21; Citi held its $500 target and called the pullback a buying opportunity. (Broker note: [Citi, 2026-06-03](http://xs-macbook-air.local:5001/zsxq/pdf/184155215151152/Citi-Broadcom%20Inc%20%28AVGO.O%29%20Buyers%20of%20Pullback%3B%20Improved%20AI%20Visibility%20into%202028-260603.pdf))
 - Broadcom reiterated rather than raised its FY27 $100B AI guidance and the stock took a hit after hours; Bernstein lowered its multiple from 30x to 25x while raising its target to $550 (from $525) and expected the shares to pause for a couple of quarters. (Broker note: [Bernstein, 2026-06-04](http://xs-macbook-air.local:5001/zsxq/pdf/415288425488488/Bernstein-Broadcom%20Inc%EF%BC%88AVGO.US%EF%BC%89Broadcom%20%EF%BC%88AVGO%EF%BC%89%EF%BC%9A%20FQ226%20recap~Wait%20for%20it...-260604.pdf))
 - Morgan Stanley: very strong results against even higher expectations; buy-side talk of "above $150 bn" next year. Target raised from $485 to $502. (Broker note: [Morgan Stanley, 2026-06-04](http://xs-macbook-air.local:5001/zsxq/pdf/812488522258422/MS-Broadcom%20Inc.%20-%20North%20America%20Expectations%20miss%20amid%20very%20strong%20demand-260604.pdf))
+- Q2 revenue of $22,187 million, up 48 percent; AI semiconductor revenue of $10.8 billion grew 143%. Q3 guidance: revenue of approximately $29.4 billion and AI revenue of $16.0 billion. (Company filing: [Broadcom 8-K, FQ2 2026 results](https://www.sec.gov/Archives/edgar/data/1730168/000173016826000051/avgo-05032026x8kxex99.htm))
+- On the call Broadcom said CFO Kirsten Spears will be retiring June 12; the incoming CFO joined the call. (Earnings call: [Broadcom FQ2 2026 earnings call](https://bitcoinminingstock.io/earnings/calls/AVGO/q2-fy2026))
 
 **2026-06-16 — Reports that Google's next TPU was delayed or moving to MediaTek** ($376.71)
 
 - Sell-side, Asian supply-chain and press reports said the Google TPU v9 2nm program was delayed or cancelled; J.P. Morgan called it noise (no delays, Broadcom ahead of Google's MediaTek-built design) with the stock at $376.71, and set a $580 target. (Broker note: [J.P. Morgan, 2026-06-16](http://xs-macbook-air.local:5001/zsxq/pdf/214522118552541/JPM-Broadcom%20Inc%20Ignore%20The%20Noise%20-%20TPU%20v9%202nm%20ASIC%20Program%20On%20Track%20For%20CY28%20Ramp%20-%20NO%20Delays%3B%20Secures%20Next%20Four%20Generations%20of%20TPU%20%28And%20Increasing%20Revenues%29%20On%20Prior%20GOOG-AVGO%20Five-Year%20Agreement-260616.pdf))
 
+**2026-07-06 — Apple custom-silicon deal extended through 2031**
+
+- Broadcom and Apple agreed to expand their collaboration through 2031 with multi-year agreements for Broadcom to develop and supply custom ASIC silicon for multiple generations of Apple products. (Company filing: [Broadcom 8-K, 2026-07-06](https://www.sec.gov/Archives/edgar/data/1730168/000119312526295589/d84378d8k.htm))
+
 **2026-07-14 — Google TPU share debate becomes the main overhang** ($384.05)
 
 - Morgan Stanley called the MediaTek-vs-Broadcom share debate on Google TPU the most persistent overhang; bears argued for 50% share or displacement, Morgan Stanley expects ~80% share. Close $384.05. (Broker note: [Morgan Stanley, 2026-07-14](http://xs-macbook-air.local:5001/zsxq/pdf/181282245822542/Morgan%20Stanley-Broadcom%20Inc.%EF%BC%88AVGO.US%EF%BC%89In%20Defense%20of%20AVGO%E2%80%99s%20ASIC%20Share-260714.pdf))
+
+**2026-08-04 — Chip-wide rally (+6.6%)** ($417.40)
+
+- No company news: semiconductor stocks rallied in a risk-on tape, the SOXX fund jumped 6%, and Broadcom was up 6% to $416 at midday. (News report: [24/7 Wall St., 2026-08-04](https://247wallst.com/investing/2026/08/04/intel-soars-10-amd-jumps-8-broadcom-rises-6-as-chip-stocks-ride-a-risk-on-rally/))
 
 **2026-08-05 — Customer-financing exposure**
 
@@ -240,6 +250,11 @@ High: $481.57 on 2026-06-02. Each point below paraphrases the cited source (brok
 
 - FY27 AI outlook raised to ~$115B from $100B, FY28 seen at $230B; bears point to Google diversification and an outlook concentrated on Anthropic and OpenAI (10 GW and 5 GW of FY28 demand). Bernstein raised its target to $575 (from $550). (Broker note: [Bernstein, 2026-09-03](http://xs-macbook-air.local:5001/zsxq/pdf/181555841425542/Bernstein-Broadcom%20%28AVGO%29%20FQ326%20recap%20-%20An%20AI%20double-double%20%28animal%20style...%29-260903.pdf))
 - Several brokers whose notes are not in the library cut targets on 3–4 September: Evercore ISI $582→$578, TD Cowen $500→$475, Truist $550→$520, DA Davidson $400→$350. (Yahoo analyst history: [Yahoo Finance analyst history](https://finance.yahoo.com/quote/AVGO/analysis/))
+- Q3 revenue of $29.6 billion, up 86 percent; AI semiconductor revenue of $16.7 billion grew 221%. Q4 guidance: revenue of approximately $34.8 billion, AI revenue $21.7 billion. (Company filing: [Broadcom 8-K, FQ3 2026 results](https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm))
+- The stock fell 6.3% in the morning despite the beat: Wall Street was expecting Q4 revenue guidance of more than $35 billion. (News report: [Motley Fool, 2026-09-03](https://www.fool.com/investing/2026/09/03/why-broadcom-stock-dropped-today/))
+- Prepared remarks: Broadcom is shipping TPU 8i ahead of MediaTek's V8T; Anthropic to deploy another 5 gigawatts in 2027 and an incremental 10 gigawatts in 2028, becoming the largest XPU customer in 2027. (Earnings call: [Broadcom FQ3 2026 earnings call](https://www.webull.com/news/15511095937917952))
+- Bernstein (Rasgon) added up the gigawatts; Hock Tan said not all 30 gigawatts will reach production within two years because data-center shells must be ready, and gave $115 billion for fiscal '27 and $230 billion for 2028, about $350 billion in total. (Earnings call: [Broadcom FQ3 2026 earnings call](https://www.webull.com/news/15511095937917952))
+- Melius asked for the maximum off-balance-sheet risk of the backstops (first tranche about $29 billion); the CFO said there was nothing new to announce and future deals would be done deal-by-deal. BofA asked how labs that depend on others' land, power and shell can commit; Tan said each gigawatt could earn them $30 billion of ARR. (Earnings call: [Broadcom FQ3 2026 earnings call](https://www.webull.com/news/15511095937917952))
 
 **2026-10-02 — Investors question the TPU program and customer financing** (US$343.64)
 
@@ -248,14 +263,42 @@ High: $481.57 on 2026-06-02. Each point below paraphrases the cited source (brok
 **2026-10-26 — $63bn Anthropic financing deal** (USD329.17)
 
 - A USD63bn SPV financing buys Broadcom XPUs and networking to lease to Anthropic, with Broadcom's residual-value support peaking at USD43bn; HSBC (stock at USD329.17) kept Buy and a USD560 target. (Broker note: [HSBC, 2026-10-27](http://xs-macbook-air.local:5001/zsxq/pdf/814812851485282/HSBC-Broadcom%20Inc%20%EF%BC%88AVGO.US%EF%BC%89USD63bn%20financing%20deal%20for%20Anthropic%20to%20deploy%20Broadcom%E2%80%99s%20AI%20compute-261027.pdf))
+- Item 2.03: Broadcom gives residual value support to a new SPV that takes on AI-rack purchase and lease agreements; if the customer defaults it owes the gap between 72.5% of the lease balance and the racks' resale value, up to a maximum of approximately $43 billion. (Company filing: [Broadcom 8-K, 2026-10-27](https://www.sec.gov/Archives/edgar/data/1730168/000119312526434271/d148323d8k.htm))
+- Next day DA Davidson upgraded to buy with a $400 target (from $350) after reading Anthropic's IPO filing; the WSJ reported Hock Tan lobbied banks and private equity to help Anthropic secure $63 billion of financing. (News report: [Motley Fool, 2026-10-27](https://www.fool.com/investing/2026/10/27/why-broadcom-stock-rallied-tuesday-morning/))
+
+**2026-10-30 — AI selloff after Intel and Amazon (−5.5%)** ($326.08)
+
+- Broadcom dropped 5.35% by 11:05 ET as weak guidance from Intel, an Amazon earnings miss and an Alphabet slump hit AI and chip stocks. (News report: [TickerSpark, 2026-10-30](https://tickerspark.ai/market/broadcom-inc-avgo-drops-5-3-as-ai-stocks-sell-off-1793372809285))
+
+**2026-11-05 — Data-center moratorium fears (−10.4%), one-year low** ($291.53)
+
+- Broadcom dropped 10.4% (S&P 500 −4.4%) with no company news; after the midterms, new governors in Texas, Ohio and Georgia promised data-center construction moratoriums and the whole chip group fell. Close $291.53, the lowest in a year. (News report: [Trefis, 2026-11-06](https://www.trefis.com/stock/avgo/articles/623354/what-just-happened-to-broadcom-stock/2026-11-06))
+
+**2026-11-09 — Chip rebound (+8.8%)** ($319.48)
+
+- Broadcom rose with most of the chip group, far more than the XLK technology fund (+3.7%); AMD was up 13.3%. The stock was still closer to its $291.53 low than its $481.57 high. (News report: [Trefis, 2026-11-10](https://www.trefis.com/stock/avgo/articles/624088/what-sent-broadcom-stock-higher/2026-11-10))
+
+**2026-11-13 — Rothschild Redburn downgrade: too dependent on OpenAI and Anthropic** ($347.01)
+
+- Rothschild & Co Redburn cut to neutral and the target to $398 from $595: Broadcom's growth depends on OpenAI and Anthropic becoming self-financing, which is unlikely to occur quickly. Broadcom has provided up to $63 billion of financing guarantees for Anthropic. (News report: [Motley Fool, 2026-11-13](https://fool.com/investing/2026/11/13/why-broadcom-stock-dove-today))
 
 **2026-11-18 — Goldman cuts on valuation, not earnings**
 
 - Goldman lowered its target from $540 to $460 at 25X (down from 30X on lower peer multiples) its normalized EPS of $18.00 (unchanged). Concerns: durability of AI spending, FY28 land/power/shell limits, funding for emerging hyperscalers (~6.3GW of ~10GW FY27 deployments; ~75% of FY28) and MediaTek competition. (Broker note: [Goldman Sachs, 2026-11-18](http://xs-macbook-air.local:5001/zsxq/pdf/181428141521222/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%203Q%20Preview%EF%BC%9A%20Expect%20modest%20upside%EF%BC%8C%20with%20focus%20on%20AI%20revenue%20outlook%EF%BC%8C%20datacenter%20visibility%EF%BC%8C%20and%20ASIC%20competition-261118.pdf))
 
+**2026-11-20 — Report that Google cut TPU 8i plans (−12.2%)** ($304.41)
+
+- Ming-Chi Kuo said Google cut about 1 million Broadcom-designed TPU 8i chips, roughly 20%, from its 2027 plans and would ship more of the MediaTek-designed TPU 8t; neither company confirmed it. The stock lost about $191 billion of market value. (News report: [24/7 Wall St., 2026-11-20](https://247wallst.com/investing/2026/11/20/broadcom-stock-plunges-12-and-loses-191-billion-after-a-report-that-google-cut-its-plans-for-broadcom-ai-chips/))
+- Broadcom fell 12.2% (S&P 500 −3.7%) a day after Anthropic went public; all 32 other semiconductor companies worth $2 billion or more fell, with a median fall of 10.0%. (News report: [Trefis, 2026-11-23](https://www.trefis.com/stock/avgo/articles/627781/why-did-broadcom-stock-drop-on-friday/2026-11-23))
+
 **2026-11-30 — Morgan Stanley makes AVGO a Top Pick, flags data-center limits**
 
 - Checks point to strong near-term demand; the biggest risk is land, power and shell constraints overtaking chip constraints, with state governments slowing data-center construction and a BIS ruling adding permitting delays. (Broker note: [Morgan Stanley, 2026-11-30](http://xs-macbook-air.local:5001/zsxq/pdf/814288282452812/MS-%E5%8D%8A%E5%AF%BC%E4%BD%93-AI%E5%8D%8A%E5%AF%BC%E4%BD%93%E7%8E%B0%E7%8A%B6%E6%A0%B8%E6%9F%A5-AVGO%E4%B8%8A%E8%B0%83%E9%A6%96%E9%80%89.pdf))
+- Stock jumped 5% by midday: BofA's Arya reiterated buy and sees $120 billion of AI revenue in 2027 and "$230bn+" in 2028; Morgan Stanley's Moore made Broadcom his Top Pick, replacing Nvidia, with a $505 target. (News report: [Motley Fool, 2026-11-30](https://www.fool.com/investing/2026/11/30/why-broadcom-stock-popped-today/))
+
+**2026-12-04 — WSJ: OpenAI revenue stalls (−7.8%)** ($317.18)
+
+- The Wall Street Journal reported OpenAI ended November with about $50 billion of annualized revenue, nearly 20% below its goal for the quarter; Mizuho had cut its target to $475 from $530 and Bank of America to $460 from $530 that week. (News report: [Unusual Whales, 2026-12-04](https://unusualwhales.com/news/broadcom-stock-falls-openai-revenue-report-2026-12-04))
 
 ### Were these risks visible before the high?
 
