@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempus AI Targets vs Price</title>
+<script src="https://cdn.plot.ly/plotly-3.0.1.min.js" charset="utf-8"></script>
+<style>
+:root{--bg:#f7f7f5;--panel:#ffffff;--ink:#16181d;--muted:#5d6470;--line:#e3e4e8;--grid:#eceef2;
+--price:#16181d;--pt:#a3a9b5;--ver:#d97706;--cons:#2563eb;--fwd:#059669;--pos:#047857;--neg:#b91c1c;
+--chip:#f1f2f4;--accent:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--panel:#171a21;--ink:#e8eaef;
+--muted:#9aa1ad;--line:#2a2f39;--grid:#232831;--price:#e8eaef;--pt:#5b6270;--ver:#f59e0b;--cons:#60a5fa;
+--fwd:#34d399;--pos:#34d399;--neg:#f87171;--chip:#20242c;--accent:#60a5fa}}
+:root[data-theme="dark"]{--bg:#0f1115;--panel:#171a21;--ink:#e8eaef;--muted:#9aa1ad;--line:#2a2f39;--grid:#232831;
+--price:#e8eaef;--pt:#5b6270;--ver:#f59e0b;--cons:#60a5fa;--fwd:#34d399;--pos:#34d399;--neg:#f87171;--chip:#20242c;--accent:#60a5fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 16px 56px}
+header h1{font-size:26px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;font-size:14px}
+.lede{font-size:17px;margin:0 0 22px;max-width:860px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 28px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .l{color:var(--muted);font-size:12.5px;margin-top:2px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 10px;margin:0 0 20px}
+section h2{font-size:17px;margin:0 0 4px}
+section p.note{color:var(--muted);font-size:13.5px;margin:0 0 10px;max-width:900px}
+.chart{width:100%;height:520px}
+.chart.sm{height:430px}
+.chart.xs{height:360px}
+section h3{font-size:14.5px;margin:10px 0 4px}
+.grid2.inner{gap:28px}
+ol.tl{list-style:none;margin:8px 0 6px;padding:0 0 0 18px;border-left:2px solid var(--line)}
+ol.tl>li{position:relative;margin:0 0 16px;padding-left:10px}
+ol.tl>li .n{position:absolute;left:-31px;top:0;width:22px;height:22px;border-radius:50%;background:var(--ver);color:#111;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ol.tl .d{color:var(--muted);font-size:12.5px}ol.tl .t{font-weight:600;margin:1px 0 4px}
+ol.tl ul{margin:0;padding-left:16px;font-size:13.5px}ol.tl ul li{margin:3px 0}
+.popwrap{position:relative}
+.evpop{position:absolute;z-index:5;width:min(460px,calc(100% - 16px));max-height:92%;overflow:auto;background:var(--panel);border:1px solid var(--ver);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px 10px;font-size:13.5px}
+.evpop .x{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
+.evpop .d{color:var(--muted);font-size:12.5px;padding-right:24px}.evpop .t{font-weight:600;margin:2px 0 6px;padding-right:20px}
+.evpop .n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--ver);color:#111;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-right:6px}
+.evst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px;font-size:12px}.evst>div{background:var(--chip);border-radius:6px;padding:5px 7px}.evst span{display:block;color:var(--muted);font-size:11px}.evst b{font-variant-numeric:tabular-nums}.evpop .pos{color:var(--pos)}.evpop .neg{color:var(--neg)}
+.evpt{margin:8px 0 2px}.evpt .h{color:var(--muted);font-size:12px;margin-bottom:2px}.evpt table{font-size:12.5px}.evpt td{padding:4px 6px}.evpt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+@media (max-width:600px){.evst{grid-template-columns:repeat(2,1fr)}.evpop{left:4px!important;width:calc(100% - 8px)}.evpt td{white-space:normal}}
+.evpop ul{margin:0;padding-left:16px}.evpop ul li{margin:4px 0}.evpop .more{font-size:12px;margin-top:6px;display:inline-block}
+ol.tl>li.hl{background:color-mix(in srgb,var(--ver) 14%,transparent);border-radius:6px;transition:background .3s}
+a.src{font-size:12px;white-space:nowrap}.grid2>*{min-width:0}
+.tw{overflow-x:auto;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{cursor:pointer;user-select:none}th:hover{color:var(--accent)}th .sa{color:var(--accent)}th .sa2{color:var(--muted);font-size:11px}
+table caption{caption-side:top;text-align:left;color:var(--muted);font-size:12.5px;padding:0 2px 6px}table caption b{color:var(--ink);font-weight:600}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+th:hover{color:var(--ink)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--chip);font-size:12px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}.chart{height:440px}}
+.hleg{display:none}
+@media (max-width:600px){.hleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:0 0 6px}.hleg span{cursor:pointer;white-space:nowrap}.hleg span.off{opacity:.35}.hleg i{font-style:normal;margin-right:4px}}
+ul.m{color:var(--muted);font-size:13.5px;padding-left:18px;margin:6px 0 10px}
+ul.m li{margin:4px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;color:var(--muted);margin:4px 0 10px}
+.ctrls button{font:inherit;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 10px;margin-left:4px;cursor:pointer}
+.ctrls button.on{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1 id="h1"></h1>
+<p class="sub" id="sub"></p>
+<p class="lede" id="lede"></p>
+</header>
+<div class="kpis" id="kpis"></div>
+
+<section>
+<h2>Targets vs the actual share price</h2>
+<div class="ctrls"><span>Range <button data-y="1">1Y</button><button data-y="3">3Y</button><button data-y="5">5Y</button><button data-y="0" class="on">All</button></span><span>Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span><span>Brokers <button id="bShowAll">Show all</button><button id="bHideAll">Hide all</button></span></div>
+<p class="note">Each dot is one broker target, <b>coloured by broker</b> (grey = other brokers). <b>Circles</b> come from the Yahoo analyst history (pre-split targets divided by the split ratio); <b>diamonds</b> were re-read in the broker PDF. Click a broker in the legend to hide it, double-click to show only that broker; <b>Hide all</b> clears every broker so you can click one back on. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
+<div id="hLeg" class="hleg"></div>
+<div id="cHist" class="chart"></div>
+</section>
+
+<section id="sCoh">
+<h2>Calls by half-year</h2>
+<p class="note">What each half-year's targets implied vs what the stock did. 12-month columns use only calls whose full year has passed. <b>Today vs PT</b> = today's close against the median call's target (negative = stock below target). Click a header to sort; click another to sort within it (PT, then Broker = each broker's targets, highest first).</p>
+<div class="tw"><table id="tCoh"></table></div>
+</section>
+
+<section id="sRev">
+<h2>Target raises vs cuts</h2>
+<p class="note" id="revNote"></p>
+<div id="cRev" class="chart sm"></div>
+<div class="tw"><table id="tRev"></table></div>
+</section>
+
+<section id="sBeh">
+<h2>How the targets behave</h2>
+<div class="grid2 inner">
+<div>
+<h3>Do targets follow the price?</h3>
+<p class="note" id="folNote"></p>
+<div id="cFol" class="chart xs"></div>
+<div class="tw"><table id="tFol"></table></div>
+</div>
+<div>
+<h3>Why the target is almost always above the price</h3>
+<p class="note" id="abvNote"></p>
+<div id="cImp" class="chart xs"></div>
+<div class="tw"><table id="tAbv"></table></div>
+</div>
+</div>
+<p class="note" id="belowNote"></p>
+</section>
+
+<section>
+<h2>Recent targets, verified in broker PDFs</h2>
+<p class="note">Each step is one broker's target over time. Click a diamond to open the broker PDF in the local library, or a numbered circle for what happened that day. Table: click a header to sort; click another to sort within it (PT, then Broker = each broker's targets, highest first).</p>
+<div class="popwrap"><div id="cVer" class="chart"></div><div id="evPop" class="evpop" hidden role="dialog" aria-label="Event details"></div></div>
+<div class="tw"><table id="tVer"></table></div>
+</section>
+
+<section id="sEv">
+<h2 id="evTitle"></h2>
+<p class="note" id="evNote"></p>
+<ol class="tl" id="evList"></ol>
+<h3 id="bpTitle">Were these risks visible before the high?</h3>
+<p class="note" id="bpNote"></p>
+<ul class="m" id="bpList"></ul>
+</section>
+
+<div class="grid2">
+<section>
+<h2>Implied upside vs what happened</h2>
+<p class="note">Calls with a full 12 months of history. Above the dashed line = the stock beat its target.</p>
+<div id="cScat" class="chart sm"></div>
+</section>
+<section>
+<h2>By year of the call</h2>
+<p class="note">Median implied upside vs median actual 12-month return, and how often the stock reached the target within a year.</p>
+<div id="cYear" class="chart sm"></div>
+</section>
+</div>
+
+<section>
+<h2>Broker scorecard</h2>
+<p class="note">Brokers with ≥8 calls that have 12 months of history. Click a header to sort; click another to sort within it (PT, then Broker = each broker's targets, highest first).</p>
+<div class="tw"><table id="tBro"></table></div>
+</section>
+
+<section>
+<h2>How reliable is the free Yahoo history?</h2>
+<p class="note" id="xcNote"></p>
+<div class="tw"><table id="tXc"></table></div>
+</section>
+
+<section>
+<h2>Method &amp; caveats</h2>
+<ul class="m" id="method"></ul>
+</section>
+</main>
+<script>
+const D = {"ticker": "TEM", "name": "Tempus AI", "asof": "2026-12-04", "price": {"d": ["2025-01-31", "2025-02-03", "2025-02-04", "2025-02-05", "2025-02-06", "2025-02-07", "2025-02-10", "2025-02-11", "2025-02-12", "2025-02-13", "2025-02-14", "2025-02-18", "2025-02-19", "2025-02-20", "2025-02-21", "2025-02-24", "2025-02-25", "2025-02-26", "2025-02-27", "2025-02-28", "2025-03-03", "2025-03-04", "2025-03-05", "2025-03-06", "2025-03-07", "2025-03-10", "2025-03-11", "2025-03-12", "2025-03-13", "2025-03-14", "2025-03-17", "2025-03-18", "2025-03-19", "2025-03-20", "2025-03-21", "2025-03-24", "2025-03-25", "2025-03-26", "2025-03-27", "2025-03-28", "2025-03-31", "2025-04-01", "2025-04-02", "2025-04-03", "2025-04-04", "2025-04-07", "2025-04-08", "2025-04-09", "2025-04-10", "2025-04-11", "2025-04-14", "2025-04-15", "2025-04-16", "2025-04-17", "2025-04-21", "2025-04-22", "2025-04-23", "2025-04-24", "2025-04-25", "2025-04-28", "2025-04-29", "2025-04-30", "2025-05-01", "2025-05-02", "2025-05-05", "2025-05-06", "2025-05-07", "2025-05-08", "2025-05-09", "2025-05-12", "2025-05-13", "2025-05-14", "2025-05-15", "2025-05-16", "2025-05-19", "2025-05-20", "2025-05-21", "2025-05-22", "2025-05-23", "2025-05-27", "2025-05-28", "2025-05-29", "2025-05-30", "2025-06-02", "2025-06-03", "2025-06-04", "2025-06-05", "2025-06-06", "2025-06-09", "2025-06-10", "2025-06-11", "2025-06-12", "2025-06-13", "2025-06-16", "2025-06-17", "2025-06-18", "2025-06-20", "2025-06-23", "2025-06-24", "2025-06-25", "2025-06-26", "2025-06-27", "2025-06-30", "2025-07-01", "2025-07-02", "2025-07-03", "2025-07-07", "2025-07-08", "2025-07-09", "2025-07-10", "2025-07-11", "2025-07-14", "2025-07-15", "2025-07-16", "2025-07-17", "2025-07-18", "2025-07-21", "2025-07-22", "2025-07-23", "2025-07-24", "2025-07-25", "2025-07-28", "2025-07-29", "2025-07-30", "2025-07-31", "2025-08-01", "2025-08-04", "2025-08-05", "2025-08-06", "2025-08-07", "2025-08-08", "2025-08-11", "2025-08-12", "2025-08-13", "2025-08-14", "2025-08-15", "2025-08-18", "2025-08-19", "2025-08-20", "2025-08-21", "2025-08-22", "2025-08-25", "2025-08-26", "2025-08-27", "2025-08-28", "2025-08-29", "2025-09-02", "2025-09-03", "2025-09-04", "2025-09-05", "2025-09-08", "2025-09-09", "2025-09-10", "2025-09-11", "2025-09-12", "2025-09-15", "2025-09-16", "2025-09-17", "2025-09-18", "2025-09-19", "2025-09-22", "2025-09-23", "2025-09-24", "2025-09-25", "2025-09-26", "2025-09-29", "2025-09-30", "2025-10-01", "2025-10-02", "2025-10-03", "2025-10-06", "2025-10-07", "2025-10-08", "2025-10-09", "2025-10-10", "2025-10-13", "2025-10-14", "2025-10-15", "2025-10-16", "2025-10-17", "2025-10-20", "2025-10-21", "2025-10-22", "2025-10-23", "2025-10-24", "2025-10-27", "2025-10-28", "2025-10-29", "2025-10-30", "2025-10-31", "2025-11-03", "2025-11-04", "2025-11-05", "2025-11-06", "2025-11-07", "2025-11-10", "2025-11-11", "2025-11-12", "2025-11-13", "2025-11-14", "2025-11-17", "2025-11-18", "2025-11-19", "2025-11-20", "2025-11-21", "2025-11-24", "2025-11-25", "2025-11-26", "2025-11-28", "2025-12-01", "2025-12-02", "2025-12-03", "2025-12-04", "2025-12-05", "2025-12-08", "2025-12-09", "2025-12-10", "2025-12-11", "2025-12-12", "2025-12-15", "2025-12-16", "2025-12-17", "2025-12-18", "2025-12-19", "2025-12-22", "2025-12-23", "2025-12-24", "2025-12-26", "2025-12-29", "2025-12-30", "2025-12-31", "2026-01-02", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-12", "2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16", "2026-01-20", "2026-01-21", "2026-01-22", "2026-01-23", "2026-01-26", "2026-01-27", "2026-01-28", "2026-01-29", "2026-01-30", "2026-02-02", "2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11", "2026-06-12", "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18", "2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26", "2026-06-29", "2026-06-30", "2026-07-01", "2026-07-02", "2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-13", "2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17", "2026-07-20", "2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-27", "2026-07-28", "2026-07-29", "2026-07-30", "2026-07-31", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14", "2026-08-17", "2026-08-18", "2026-08-19", "2026-08-20", "2026-08-21", "2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27", "2026-08-28", "2026-08-31", "2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-09-08", "2026-09-09", "2026-09-10", "2026-09-11", "2026-09-14", "2026-09-15", "2026-09-16", "2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"], "c": [57.39, 61.54, 61.85, 69.18, 64.99, 68.96, 68.36, 71.21, 73.88, 83.75, 89.44, 81.95, 85.71, 76.72, 68.09, 69.57, 59.1, 62.26, 55.3, 56.18, 50.93, 52.73, 53.06, 48.86, 49.1, 45.17, 45.58, 45.5, 42.17, 47.17, 49.87, 45.74, 48.03, 48.04, 51.35, 59.0, 58.57, 53.25, 51.97, 47.83, 48.24, 47.22, 49.89, 46.17, 42.58, 42.7, 37.23, 43.79, 40.29, 42.12, 43.13, 42.93, 40.86, 40.45, 40.98, 43.23, 49.55, 53.5, 52.9, 53.77, 54.29, 51.67, 51.85, 57.06, 54.07, 52.19, 58.76, 65.22, 61.37, 62.69, 68.91, 64.78, 62.6, 65.49, 63.74, 62.43, 58.14, 59.25, 62.56, 65.87, 53.2, 54.43, 55.18, 63.47, 61.96, 62.78, 58.66, 62.07, 66.94, 69.38, 70.78, 71.23, 71.28, 72.0, 70.11, 69.1, 68.31, 65.65, 68.28, 65.47, 68.34, 66.52, 63.54, 59.44, 59.18, 60.97, 58.01, 58.51, 58.41, 59.6, 56.88, 57.82, 55.89, 59.97, 60.65, 60.98, 58.01, 61.08, 64.86, 63.34, 64.49, 62.0, 58.29, 57.81, 56.59, 54.89, 57.52, 57.74, 55.53, 58.74, 60.87, 60.82, 66.34, 69.63, 71.59, 73.78, 78.45, 73.08, 73.28, 76.71, 80.52, 75.9, 76.3, 73.23, 73.66, 75.86, 78.34, 76.29, 78.12, 79.62, 80.22, 81.01, 78.16, 88.78, 86.38, 85.13, 87.04, 86.45, 87.07, 88.24, 85.87, 84.13, 79.23, 77.33, 78.48, 78.57, 80.71, 87.99, 89.3, 91.66, 93.08, 93.01, 103.25, 99.28, 96.39, 94.47, 89.87, 91.91, 91.02, 87.78, 92.45, 89.1, 85.27, 87.04, 89.23, 91.58, 86.59, 88.84, 86.27, 89.85, 88.71, 84.49, 82.26, 72.09, 71.56, 71.78, 71.56, 71.1, 67.94, 68.48, 66.39, 66.77, 69.09, 65.69, 70.29, 76.06, 76.84, 77.21, 77.93, 74.07, 73.97, 74.91, 76.33, 76.66, 77.04, 75.88, 75.07, 73.86, 70.61, 68.67, 68.11, 64.61, 62.21, 64.46, 65.92, 64.72, 64.26, 62.7, 61.47, 60.39, 59.05, 62.36, 64.7, 69.54, 69.77, 68.36, 66.27, 69.26, 67.15, 69.28, 68.92, 70.33, 66.78, 65.32, 68.36, 65.32, 67.63, 66.81, 64.57, 63.51, 59.82, 58.55, 55.97, 53.55, 52.44, 54.91, 57.12, 55.88, 53.61, 50.78, 51.95, 52.56, 56.16, 59.96, 58.37, 57.29, 57.95, 53.71, 55.41, 53.25, 53.31, 51.4, 51.29, 53.05, 52.26, 52.32, 50.9, 52.68, 49.53, 49.98, 50.88, 50.84, 48.69, 48.74, 46.96, 49.14, 48.83, 46.76, 45.53, 42.62, 42.37, 45.22, 47.03, 47.39, 47.3, 46.81, 47.5, 44.16, 42.94, 45.98, 49.53, 56.41, 54.42, 55.87, 56.78, 55.15, 55.51, 51.44, 52.12, 52.68, 51.1, 50.02, 55.48, 55.0, 55.81, 54.07, 53.5, 49.47, 49.86, 48.46, 46.95, 45.9, 45.48, 43.93, 43.62, 45.53, 45.88, 46.49, 46.18, 46.66, 47.17, 51.29, 50.47, 52.8, 49.62, 47.51, 52.26, 46.43, 48.59, 48.82, 49.48, 49.59, 47.82, 52.32, 50.56, 48.79, 50.84, 47.85, 48.61, 51.94, 54.87, 56.14, 58.31, 57.93, 61.6, 60.27, 60.7, 60.09, 57.27, 61.5, 58.23, 55.93, 58.67, 57.25, 53.59, 52.47, 48.41, 48.98, 46.96, 46.01, 42.69, 42.91, 42.9, 41.55, 44.29, 43.87, 46.05, 47.05, 46.7, 46.12, 52.05, 55.06, 55.69, 54.61, 54.29, 52.1, 51.64, 49.36, 61.25, 66.65, 72.69, 66.17, 68.73, 68.48, 70.69, 64.04, 63.05, 62.27, 61.94, 64.66, 64.62, 64.29, 61.28, 58.74, 59.01, 62.21, 68.85, 69.97, 80.36, 77.84, 78.03, 77.19, 76.59, 82.24, 85.01, 85.08, 82.58, 81.9, 76.5, 76.63, 83.55, 71.98, 70.35, 69.28, 70.93, 67.99, 68.22, 68.32, 71.13, 64.72, 64.34, 66.75, 67.76, 63.81, 67.61, 67.16, 72.15, 76.61, 77.84, 72.22, 78.48, 77.8, 75.61, 70.43, 76.05, 84.44, 80.54, 79.43, 75.89, 71.6, 64.76, 63.43, 63.62, 59.61, 54.04, 57.04, 54.83, 54.74, 55.91, 59.87, 61.83, 63.14, 64.11, 63.09]}, "calls": [{"date": "2025-02-25", "broker": "J.P. Morgan", "rating": "Neutral", "pt": 55.0, "layer": "yfinance", "p0": 69.57, "implied": -0.2094, "ret_3m": -0.0532, "ret_6m": 0.0967, "ret_12m": -0.228, "touched_12m": 1.0, "days_to_touch": 6.0, "window_complete": true, "vs_pt_today": 0.1471, "pdf_url": null}, {"date": "2025-02-25", "broker": "Needham", "rating": "Buy", "pt": 70.0, "layer": "yfinance", "p0": 69.57, "implied": 0.0062, "ret_3m": -0.0532, "ret_6m": 0.0967, "ret_12m": -0.228, "touched_12m": 1.0, "days_to_touch": 106.0, "window_complete": true, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2025-03-03", "broker": "BofA", "rating": "Neutral", "pt": 60.0, "layer": "yfinance", "p0": 56.18, "implied": 0.068, "ret_3m": 0.1298, "ret_6m": 0.3503, "ret_12m": -0.0851, "touched_12m": 1.0, "days_to_touch": 66.0, "window_complete": true, "vs_pt_today": 0.0515, "pdf_url": null}, {"date": "2025-03-04", "broker": "Piper Sandler", "rating": "Neutral", "pt": 55.0, "layer": "yfinance", "p0": 50.93, "implied": 0.0799, "ret_3m": 0.2166, "ret_6m": 0.5382, "ret_12m": 0.0071, "touched_12m": 1.0, "days_to_touch": 20.0, "window_complete": true, "vs_pt_today": 0.1471, "pdf_url": null}, {"date": "2025-03-06", "broker": "Morgan Stanley", "rating": "Overweight", "pt": 60.0, "layer": "yfinance", "p0": 53.06, "implied": 0.1308, "ret_3m": 0.1055, "ret_6m": 0.4723, "ret_12m": -0.0151, "touched_12m": 1.0, "days_to_touch": 63.0, "window_complete": true, "vs_pt_today": 0.0515, "pdf_url": null}, {"date": "2025-04-10", "broker": "Needham", "rating": "Buy", "pt": 70.0, "layer": "yfinance", "p0": 43.79, "implied": 0.5985, "ret_3m": 0.361, "ret_6m": 1.2672, "ret_12m": -0.0194, "touched_12m": 1.0, "days_to_touch": 62.0, "window_complete": true, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2025-04-21", "broker": "BTIG", "rating": "Buy", "pt": 60.0, "layer": "yfinance", "p0": 40.45, "implied": 0.4833, "ret_3m": 0.4341, "ret_6m": 1.2855, "ret_12m": 0.3634, "touched_12m": 1.0, "days_to_touch": 17.0, "window_complete": true, "vs_pt_today": 0.0515, "pdf_url": null}, {"date": "2025-04-24", "broker": "Needham", "rating": "Buy", "pt": 70.0, "layer": "yfinance", "p0": 49.55, "implied": 0.4127, "ret_3m": 0.2783, "ret_6m": 0.7565, "ret_12m": 0.0519, "touched_12m": 1.0, "days_to_touch": 48.0, "window_complete": true, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2025-05-07", "broker": "Needham", "rating": "Buy", "pt": 70.0, "layer": "yfinance", "p0": 52.19, "implied": 0.3413, "ret_3m": 0.064, "ret_6m": 0.5762, "ret_12m": -0.0521, "touched_12m": 1.0, "days_to_touch": 35.0, "window_complete": true, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2025-05-09", "broker": "Morgan Stanley", "rating": "Overweight", "pt": 65.0, "layer": "yfinance", "p0": 65.22, "implied": -0.0034, "ret_3m": -0.0667, "ret_6m": 0.0972, "ret_12m": -0.2355, "touched_12m": 1.0, "days_to_touch": 0.0, "window_complete": true, "vs_pt_today": -0.0294, "pdf_url": null}, {"date": "2025-05-15", "broker": "Piper Sandler", "rating": "Neutral", "pt": 70.0, "layer": "yfinance", "p0": 64.78, "implied": 0.0806, "ret_3m": 0.1051, "ret_6m": 0.0488, "ret_12m": -0.3219, "touched_12m": 1.0, "days_to_touch": 27.0, "window_complete": true, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2025-06-25", "broker": "BofA", "rating": "Neutral", "pt": 70.0, "layer": "yfinance", "p0": 68.28, "implied": 0.0252, "ret_3m": 0.1604, "ret_6m": -0.0589, "ret_12m": -0.1964, "touched_12m": 1.0, "days_to_touch": 50.0, "window_complete": true, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2025-06-30", "broker": "Guggenheim", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 66.52, "implied": 0.1275, "ret_3m": 0.1811, "ret_6m": -0.0759, "ret_12m": -0.1291, "touched_12m": 1.0, "days_to_touch": 49.0, "window_complete": true, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2025-07-29", "broker": "BTIG", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 62.0, "implied": 0.2097, "ret_3m": 0.3966, "ret_6m": 0.0776, "ret_12m": -0.3298, "touched_12m": 1.0, "days_to_touch": 20.0, "window_complete": true, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2025-08-12", "broker": "Morgan Stanley", "rating": "Overweight", "pt": 68.0, "layer": "yfinance", "p0": 60.82, "implied": 0.1181, "ret_3m": 0.1766, "ret_6m": -0.0812, "ret_12m": -0.1021, "touched_12m": 1.0, "days_to_touch": 1.0, "window_complete": true, "vs_pt_today": -0.0722, "pdf_url": null}, {"date": "2025-08-20", "broker": "BTIG", "rating": "Buy", "pt": 85.0, "layer": "yfinance", "p0": 73.08, "implied": 0.1631, "ret_3m": -0.0546, "ret_6m": -0.2315, "ret_12m": -0.088, "touched_12m": 1.0, "days_to_touch": 22.0, "window_complete": true, "vs_pt_today": -0.2578, "pdf_url": null}, {"date": "2025-09-02", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 90.0, "layer": "yfinance", "p0": 75.86, "implied": 0.1864, "ret_3m": -0.0249, "ret_6m": -0.3224, "ret_12m": -0.1835, "touched_12m": 1.0, "days_to_touch": 31.0, "window_complete": true, "vs_pt_today": -0.299, "pdf_url": null}, {"date": "2025-09-12", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 98.0, "layer": "yfinance", "p0": 88.78, "implied": 0.1039, "ret_3m": -0.2047, "ret_6m": -0.437, "ret_12m": -0.3353, "touched_12m": 1.0, "days_to_touch": 26.0, "window_complete": true, "vs_pt_today": -0.3562, "pdf_url": null}, {"date": "2025-09-26", "broker": "Guggenheim", "rating": "Buy", "pt": 95.0, "layer": "yfinance", "p0": 77.33, "implied": 0.2285, "ret_3m": -0.1892, "ret_6m": -0.4489, "ret_12m": 0.0993, "touched_12m": 1.0, "days_to_touch": 12.0, "window_complete": true, "vs_pt_today": -0.3359, "pdf_url": null}, {"date": "2025-10-20", "broker": "Canaccord Genuity", "rating": "Buy", "pt": 110.0, "layer": "yfinance", "p0": 87.78, "implied": 0.2531, "ret_3m": -0.1988, "ret_6m": -0.3532, "ret_12m": -0.2396, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.4265, "pdf_url": null}, {"date": "2025-10-22", "broker": "Piper Sandler", "rating": "Neutral", "pt": 105.0, "layer": "yfinance", "p0": 89.1, "implied": 0.1785, "ret_3m": -0.2669, "ret_6m": -0.377, "ret_12m": -0.2838, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.3991, "pdf_url": null}, {"date": "2025-10-22", "broker": "BTIG", "rating": "Buy", "pt": 96.0, "layer": "yfinance", "p0": 89.1, "implied": 0.0774, "ret_3m": -0.2669, "ret_6m": -0.377, "ret_12m": -0.2838, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.3428, "pdf_url": null}, {"date": "2025-11-05", "broker": "BTIG", "rating": "Buy", "pt": 96.0, "layer": "yfinance", "p0": 84.49, "implied": 0.1362, "ret_3m": -0.3662, "ret_6m": -0.3668, "ret_12m": -0.1664, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.3428, "pdf_url": null}, {"date": "2025-11-05", "broker": "Needham", "rating": "Buy", "pt": 100.0, "layer": "yfinance", "p0": 84.49, "implied": 0.1836, "ret_3m": -0.3662, "ret_6m": -0.3668, "ret_12m": -0.1664, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.3691, "pdf_url": null}, {"date": "2025-11-05", "broker": "Canaccord Genuity", "rating": "Buy", "pt": 95.0, "layer": "yfinance", "p0": 84.49, "implied": 0.1244, "ret_3m": -0.3662, "ret_6m": -0.3668, "ret_12m": -0.1664, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.3359, "pdf_url": null}, {"date": "2025-11-07", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 89.0, "layer": "yfinance", "p0": 72.09, "implied": 0.2346, "ret_3m": -0.2383, "ret_6m": -0.3084, "ret_12m": 0.0549, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.2911, "pdf_url": null}, {"date": "2025-11-11", "broker": "Morgan Stanley", "rating": "Overweight", "pt": 80.0, "layer": "yfinance", "p0": 71.78, "implied": 0.1145, "ret_3m": -0.2215, "ret_6m": -0.3459, "ret_12m": 0.1066, "touched_12m": 1.0, "days_to_touch": 310.0, "window_complete": true, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2025-11-11", "broker": "Piper Sandler", "rating": "Neutral", "pt": 80.0, "layer": "yfinance", "p0": 71.78, "implied": 0.1145, "ret_3m": -0.2215, "ret_6m": -0.3459, "ret_12m": 0.1066, "touched_12m": 1.0, "days_to_touch": 310.0, "window_complete": true, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2025-11-25", "broker": "BTIG", "rating": "Buy", "pt": 105.0, "layer": "yfinance", "p0": 76.06, "implied": 0.3805, "ret_3m": -0.2381, "ret_6m": -0.3865, "ret_12m": -0.2803, "touched_12m": 0.0, "days_to_touch": null, "window_complete": true, "vs_pt_today": -0.3991, "pdf_url": null}, {"date": "2025-12-02", "broker": "Morgan Stanley", "rating": "Overweight", "pt": 85.0, "layer": "yfinance", "p0": 74.07, "implied": 0.1476, "ret_3m": -0.3061, "ret_6m": -0.3301, "ret_12m": -0.1476, "touched_12m": 1.0, "days_to_touch": 297.0, "window_complete": true, "vs_pt_today": -0.2578, "pdf_url": null}, {"date": "2025-12-15", "broker": "J.P. Morgan", "rating": "Neutral", "pt": 80.0, "layer": "yfinance", "p0": 70.61, "implied": 0.133, "ret_3m": -0.2794, "ret_6m": -0.259, "ret_12m": null, "touched_12m": null, "days_to_touch": 276.0, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2025-12-22", "broker": "Canaccord Genuity", "rating": "Buy", "pt": 80.0, "layer": "yfinance", "p0": 64.46, "implied": 0.2411, "ret_3m": -0.2377, "ret_6m": -0.2577, "ret_12m": null, "touched_12m": null, "days_to_touch": 269.0, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2026-02-17", "broker": "Baird", "rating": "Outperform", "pt": 59.0, "layer": "yfinance", "p0": 51.95, "implied": 0.1357, "ret_3m": -0.1236, "ret_6m": -0.0499, "ret_12m": null, "touched_12m": null, "days_to_touch": 2.0, "window_complete": false, "vs_pt_today": 0.0693, "pdf_url": null}, {"date": "2026-02-19", "broker": "Mizuho", "rating": "Outperform", "pt": 100.0, "layer": "yfinance", "p0": 56.16, "implied": 0.7806, "ret_3m": -0.1722, "ret_6m": 0.1868, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.3691, "pdf_url": null}, {"date": "2026-02-25", "broker": "BTIG", "rating": "Buy", "pt": 90.0, "layer": "yfinance", "p0": 57.95, "implied": 0.5531, "ret_3m": -0.186, "ret_6m": 0.1817, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.299, "pdf_url": null}, {"date": "2026-02-25", "broker": "Needham", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 57.95, "implied": 0.2942, "ret_3m": -0.186, "ret_6m": 0.1817, "ret_12m": null, "touched_12m": null, "days_to_touch": 204.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2026-02-25", "broker": "J.P. Morgan", "rating": "Neutral", "pt": 60.0, "layer": "yfinance", "p0": 57.95, "implied": 0.0354, "ret_3m": -0.186, "ret_6m": 0.1817, "ret_12m": null, "touched_12m": null, "days_to_touch": 126.0, "window_complete": false, "vs_pt_today": 0.0515, "pdf_url": null}, {"date": "2026-03-03", "broker": "Morgan Stanley", "rating": "Overweight", "pt": 70.0, "layer": "yfinance", "p0": 53.31, "implied": 0.3131, "ret_3m": -0.0692, "ret_6m": 0.1681, "ret_12m": null, "touched_12m": null, "days_to_touch": 171.0, "window_complete": false, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2026-03-09", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 95.0, "layer": "yfinance", "p0": 52.26, "implied": 0.8178, "ret_3m": -0.0702, "ret_6m": 0.2365, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.3359, "pdf_url": null}, {"date": "2026-03-11", "broker": "Needham", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 50.9, "implied": 0.4735, "ret_3m": -0.0279, "ret_6m": 0.2039, "ret_12m": null, "touched_12m": null, "days_to_touch": 190.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2026-03-30", "broker": "Guggenheim", "rating": "Buy", "pt": 60.0, "layer": "yfinance", "p0": 42.62, "implied": 0.4078, "ret_3m": 0.3681, "ret_6m": 0.9962, "ret_12m": null, "touched_12m": null, "days_to_touch": 93.0, "window_complete": false, "vs_pt_today": 0.0515, "pdf_url": null}, {"date": "2026-04-13", "broker": "Jefferies", "rating": "Underperform", "pt": 35.0, "layer": "yfinance", "p0": 42.94, "implied": -0.1849, "ret_3m": 0.3025, "ret_6m": 0.5834, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": 0.8026, "pdf_url": null}, {"date": "2026-05-06", "broker": "TD Cowen", "rating": "Buy", "pt": 68.0, "layer": "yfinance", "p0": 54.07, "implied": 0.2576, "ret_3m": -0.1363, "ret_6m": 0.3984, "ret_12m": null, "touched_12m": null, "days_to_touch": 107.0, "window_complete": false, "vs_pt_today": -0.0722, "pdf_url": null}, {"date": "2026-05-08", "broker": "BTIG", "rating": "Buy", "pt": 80.0, "layer": "yfinance", "p0": 49.47, "implied": 0.6171, "ret_3m": 0.0522, "ret_6m": 0.5373, "ret_12m": null, "touched_12m": null, "days_to_touch": 132.0, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2026-05-11", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 64.0, "layer": "yfinance", "p0": 49.86, "implied": 0.2836, "ret_3m": 0.1043, "ret_6m": 0.6935, "ret_12m": null, "touched_12m": null, "days_to_touch": 101.0, "window_complete": false, "vs_pt_today": -0.0142, "pdf_url": null}, {"date": "2026-06-01", "broker": "Needham", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 50.47, "implied": 0.486, "ret_3m": 0.2493, "ret_6m": 0.1862, "ret_12m": null, "touched_12m": null, "days_to_touch": 108.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2026-06-01", "broker": "BTIG", "rating": "Buy", "pt": 80.0, "layer": "yfinance", "p0": 50.47, "implied": 0.5851, "ret_3m": 0.2493, "ret_6m": 0.1862, "ret_12m": null, "touched_12m": null, "days_to_touch": 108.0, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2026-07-01", "broker": "Freedom Capital Markets", "rating": "Hold", "pt": 59.0, "layer": "yfinance", "p0": 57.93, "implied": 0.0185, "ret_3m": 0.4138, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 0.0, "window_complete": false, "vs_pt_today": 0.0693, "pdf_url": null}, {"date": "2026-07-16", "broker": "Guggenheim", "rating": "Buy", "pt": 65.0, "layer": "yfinance", "p0": 57.25, "implied": 0.1354, "ret_3m": 0.2424, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 35.0, "window_complete": false, "vs_pt_today": -0.0294, "pdf_url": null}, {"date": "2026-07-20", "broker": "Needham", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 52.47, "implied": 0.4294, "ret_3m": 0.2262, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 59.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2026-07-31", "broker": "Needham", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 44.29, "implied": 0.6934, "ret_3m": 0.6306, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 48.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2026-08-03", "broker": "Stifel", "rating": "Hold", "pt": 50.0, "layer": "yfinance", "p0": 43.87, "implied": 0.1397, "ret_3m": 0.7889, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 4.0, "window_complete": false, "vs_pt_today": 0.2618, "pdf_url": null}, {"date": "2026-08-03", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 56.0, "layer": "yfinance", "p0": 43.87, "implied": 0.2765, "ret_3m": 0.7889, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 16.0, "window_complete": false, "vs_pt_today": 0.1266, "pdf_url": null}, {"date": "2026-08-03", "broker": "BTIG", "rating": "Buy", "pt": 70.0, "layer": "yfinance", "p0": 43.87, "implied": 0.5956, "ret_3m": 0.7889, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 18.0, "window_complete": false, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2026-08-04", "broker": "Piper Sandler", "rating": "Neutral", "pt": 56.0, "layer": "yfinance", "p0": 46.05, "implied": 0.2161, "ret_3m": 0.6895, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 15.0, "window_complete": false, "vs_pt_today": 0.1266, "pdf_url": null}, {"date": "2026-08-20", "broker": "BTIG", "rating": "Buy", "pt": 80.0, "layer": "yfinance", "p0": 61.25, "implied": 0.3061, "ret_3m": -0.0268, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 28.0, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2026-08-31", "broker": "Freedom Capital Markets", "rating": "Hold", "pt": 73.0, "layer": "yfinance", "p0": 64.04, "implied": 0.1399, "ret_3m": -0.0651, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 17.0, "window_complete": false, "vs_pt_today": -0.1358, "pdf_url": null}, {"date": "2026-09-01", "broker": "Piper Sandler", "rating": "Overweight", "pt": 76.0, "layer": "yfinance", "p0": 63.05, "implied": 0.2054, "ret_3m": -0.0193, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 16.0, "window_complete": false, "vs_pt_today": -0.1699, "pdf_url": null}, {"date": "2026-09-02", "broker": "Cantor Fitzgerald", "rating": "Overweight", "pt": 80.0, "layer": "yfinance", "p0": 62.27, "implied": 0.2847, "ret_3m": 0.014, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 15.0, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2026-09-08", "broker": "Roth Capital", "rating": "Neutral", "pt": 67.0, "layer": "yfinance", "p0": 64.62, "implied": 0.0368, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 7.0, "window_complete": false, "vs_pt_today": -0.0584, "pdf_url": null}, {"date": "2026-09-08", "broker": "Rothschild & Co", "rating": "Neutral", "pt": 67.0, "layer": "yfinance", "p0": 64.62, "implied": 0.0368, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 7.0, "window_complete": false, "vs_pt_today": -0.0584, "pdf_url": null}, {"date": "2026-09-09", "broker": "UBS", "rating": "Neutral", "pt": 70.0, "layer": "yfinance", "p0": 64.29, "implied": 0.0888, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 8.0, "window_complete": false, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2026-09-11", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 66.0, "layer": "yfinance", "p0": 58.74, "implied": 0.1236, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 4.0, "window_complete": false, "vs_pt_today": -0.0441, "pdf_url": null}, {"date": "2026-09-21", "broker": "Goldman Sachs", "rating": "Neutral", "pt": 75.0, "layer": "yfinance", "p0": 77.84, "implied": -0.0365, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 15.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2026-10-01", "broker": "Guggenheim", "rating": "Buy", "pt": 92.0, "layer": "yfinance", "p0": 81.9, "implied": 0.1233, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.3142, "pdf_url": null}, {"date": "2026-10-12", "broker": "Canaccord Genuity", "rating": "Buy", "pt": 95.0, "layer": "yfinance", "p0": 70.93, "implied": 0.3393, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.3359, "pdf_url": null}, {"date": "2026-10-14", "broker": "J.P. Morgan", "rating": "Neutral", "pt": 70.0, "layer": "yfinance", "p0": 68.22, "implied": 0.0261, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 1.0, "window_complete": false, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2026-10-23", "broker": "Needham", "rating": "Buy", "pt": 75.0, "layer": "yfinance", "p0": 63.81, "implied": 0.1754, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 5.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": null}, {"date": "2026-10-26", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 68.0, "layer": "yfinance", "p0": 67.61, "implied": 0.0057, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 1.0, "window_complete": false, "vs_pt_today": -0.0722, "pdf_url": null}, {"date": "2026-10-26", "broker": "BTIG", "rating": "Buy", "pt": 80.0, "layer": "yfinance", "p0": 67.61, "implied": 0.1832, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 14.0, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}, {"date": "2026-11-02", "broker": "Needham", "rating": "Buy", "pt": 89.0, "layer": "yfinance", "p0": 72.22, "implied": 0.2323, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.2911, "pdf_url": null}, {"date": "2026-11-03", "broker": "BTIG", "rating": "Buy", "pt": 100.0, "layer": "yfinance", "p0": 78.48, "implied": 0.2742, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.3691, "pdf_url": null}, {"date": "2026-11-03", "broker": "Jefferies", "rating": "Hold", "pt": 70.0, "layer": "yfinance", "p0": 78.48, "implied": -0.1081, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": 13.0, "window_complete": false, "vs_pt_today": -0.0987, "pdf_url": null}, {"date": "2026-11-03", "broker": "Cantor Fitzgerald", "rating": "Overweight", "pt": 92.0, "layer": "yfinance", "p0": 78.48, "implied": 0.1723, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.3142, "pdf_url": null}, {"date": "2026-11-03", "broker": "Baird", "rating": "Outperform", "pt": 92.0, "layer": "yfinance", "p0": 78.48, "implied": 0.1723, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.3142, "pdf_url": null}, {"date": "2026-11-03", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 85.0, "layer": "yfinance", "p0": 78.48, "implied": 0.0831, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.2578, "pdf_url": null}, {"date": "2026-11-03", "broker": "Freedom Capital Markets", "rating": "Hold", "pt": 89.0, "layer": "yfinance", "p0": 78.48, "implied": 0.134, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.2911, "pdf_url": null}, {"date": "2026-11-19", "broker": "HC Wainwright & Co.", "rating": "Buy", "pt": 85.0, "layer": "yfinance", "p0": 63.62, "implied": 0.3361, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.2578, "pdf_url": null}, {"date": "2026-11-19", "broker": "Freedom Capital Markets", "rating": "Hold", "pt": 89.0, "layer": "yfinance", "p0": 63.62, "implied": 0.3989, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.2911, "pdf_url": null}, {"date": "2026-12-01", "broker": "Stifel", "rating": "Buy", "pt": 80.0, "layer": "yfinance", "p0": 59.87, "implied": 0.3362, "ret_3m": null, "ret_6m": null, "ret_12m": null, "touched_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": -0.2114, "pdf_url": null}], "ver": [{"date": "2026-04-13", "broker": "Jefferies", "rating": "Underperform", "pt": 35, "prior_pt": null, "p0": 42.94, "implied": -0.1849, "ret_3m": 0.3025, "ret_6m": 0.5834, "ret_12m": null, "days_to_touch": null, "window_complete": false, "vs_pt_today": 0.8026, "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/212241154112581/%E6%9D%B0%E5%AF%8C%E7%91%9E-%E8%AF%8A%E6%96%AD%EF%BC%9A%E8%80%90%E4%B9%85%E6%80%A7%E8%83%9C%E8%BF%87%E6%88%8F%E5%89%A7%E6%80%A7%EF%BC%8C%E8%A6%86%E7%9B%96CAI%E3%80%81VCYT%E5%92%8CTEM.pdf"}, {"date": "2026-09-21", "broker": "Goldman Sachs", "rating": "Neutral", "pt": 75, "prior_pt": null, "p0": 77.84, "implied": -0.0365, "ret_3m": null, "ret_6m": null, "ret_12m": null, "days_to_touch": 15.0, "window_complete": false, "vs_pt_today": -0.1588, "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf"}], "cons": {"d": ["2025-01-31", "2025-02-28", "2025-03-31", "2025-04-30", "2025-05-31", "2025-06-30", "2025-07-31", "2025-08-31", "2025-09-30", "2025-10-31", "2025-11-30", "2025-12-31", "2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31", "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-31", "2026-11-30"], "pt": [58.0, 62.5, 60.0, 60.0, 60.0, 67.5, 70.0, 70.0, 70.0, 95.5, 92.0, 87.0, 87.0, 82.5, 77.5, 75.0, 68.0, 66.0, 65.0, 65.0, 69.0, 73.0, 80.5], "fwd": [59.82, 53.25, 45.22, 55.48, 50.47, 57.93, 43.87, 63.05, 81.9, 72.22, 59.87, null, null, null, null, null, null, null, null, null, null, null, null], "n": [8, 8, 9, 10, 9, 8, 7, 6, 7, 8, 8, 8, 8, 10, 10, 11, 11, 10, 11, 9, 14, 15, 16]}, "years": [{"group": "2024", "calls": 17, "median_implied": 0.2651, "n_3m": 17, "ret_3m": 0.4015, "xs_sec_3m": 0.3959, "dir_3m": 0.8235, "pace_3m": 0.7059, "n_6m": 17, "ret_6m": 0.1709, "xs_sec_6m": 0.2024, "dir_6m": 0.8824, "pace_6m": 0.5294, "n_12m": 17, "ret_12m": 0.712, "xs_sec_12m": 0.8201, "dir_12m": 1.0, "pace_12m": 1.0, "touched_12m": 1.0, "n_touch": 17, "ic_12m": 0.3779, "median_pt_error_12m": 0.2498}, {"group": "2025", "calls": 34, "median_implied": 0.1419, "n_3m": 34, "ret_3m": -0.0539, "xs_sec_3m": -0.0926, "dir_3m": 0.4706, "pace_3m": 0.3824, "n_6m": 34, "ret_6m": -0.1564, "xs_sec_6m": -0.2454, "dir_6m": 0.3529, "pace_6m": 0.3824, "n_12m": 32, "ret_12m": -0.1383, "xs_sec_12m": -0.3095, "dir_12m": 0.3438, "pace_12m": 0.0625, "touched_12m": 0.75, "n_touch": 32, "ic_12m": 0.4166, "median_pt_error_12m": -0.2328}, {"group": "2026", "calls": 48, "median_implied": 0.2242, "n_3m": 27, "ret_3m": 0.0522, "xs_sec_3m": -0.0259, "dir_3m": 0.5185, "pace_3m": 0.4815, "n_6m": 15, "ret_6m": 0.1868, "xs_sec_6m": 0.0931, "dir_6m": 0.8667, "pace_6m": 0.5333, "n_12m": 0, "ret_12m": null, "xs_sec_12m": null, "dir_12m": null, "pace_12m": null, "touched_12m": null, "n_touch": 0, "ic_12m": null, "median_pt_error_12m": null}], "brokers": [{"group": "Needham", "calls": 15, "median_implied": 0.4127, "n_3m": 13, "ret_3m": 0.2493, "xs_sec_3m": 0.1358, "dir_3m": 0.6923, "pace_3m": 0.6154, "n_6m": 11, "ret_6m": 0.2039, "xs_sec_6m": 0.2024, "dir_6m": 0.9091, "pace_6m": 0.6364, "n_12m": 8, "ret_12m": 0.0162, "xs_sec_12m": -0.0457, "dir_12m": 0.5, "pace_12m": 0.375, "touched_12m": 0.875, "n_touch": 8, "ic_12m": 0.6667, "median_pt_error_12m": -0.2441}], "xc": [{"date": "2026-04-13", "broker": "Jefferies", "pdf_pt": 35, "yf_pt": "35", "status": "match", "lag_days": 0}, {"date": "2026-09-21", "broker": "Goldman Sachs", "pdf_pt": 75, "yf_pt": "75", "status": "match", "lag_days": 0}], "dropped": [], "sector": {"sym": "XLV", "label": "Health Care Select Sector SPDR ETF", "short": "XLV"}, "src_all": "Source: broker PTs from Yahoo Finance analyst history (yfinance upgrades_downgrades, pre-split PTs ÷ split ratio) + broker PDFs in the zsxq library (2026-04-13–2026-09-21); prices: Yahoo Finance, 2024-07-09–2026-12-04", "src_ver": "Source: broker PDFs in the zsxq library, PT string-matched on the cover/valuation page (2026-04-13–2026-09-21); prices: Yahoo Finance, 2026-03-24–2026-12-04", "kpi": {"n_calls": 99, "first_call": "2024-07-09", "last_price": 63.09, "last_date": "2026-12-04", "cons_pt": 80.5, "cons_n": 16, "recent_gap": 0.3219}, "o12": {"group": "12m-complete", "calls": 49, "median_implied": 0.1631, "n_3m": 49, "ret_3m": 0.1051, "xs_sec_3m": 0.0648, "dir_3m": 0.6122, "pace_3m": 0.5102, "n_6m": 49, "ret_6m": 0.0967, "xs_sec_6m": 0.0078, "dir_6m": 0.551, "pace_6m": 0.449, "n_12m": 49, "ret_12m": -0.0151, "xs_sec_12m": -0.1295, "dir_12m": 0.5714, "pace_12m": 0.3878, "touched_12m": 0.8367, "n_touch": 49, "ic_12m": 0.5053, "median_pt_error_12m": -0.1052}, "coh": [{"period": "2024 H2", "calls": 17, "stock_move": -0.0354, "median_implied": 0.2651, "n_12m": 17, "ret_12m": 0.712, "touched_12m": 1.0, "vs_pt_today": 0.3144}, {"period": "2025 H1", "calls": 15, "stock_move": 0.8821, "median_implied": 0.1275, "n_12m": 15, "ret_12m": -0.0521, "touched_12m": 1.0, "vs_pt_today": -0.0294}, {"period": "2025 H2", "calls": 19, "stock_move": -0.0707, "median_implied": 0.1631, "n_12m": 17, "ret_12m": -0.1664, "touched_12m": 0.5294, "vs_pt_today": -0.299}, {"period": "2026 H1", "calls": 15, "stock_move": -0.019, "median_implied": 0.4078, "n_12m": 0, "ret_12m": null, "touched_12m": null, "vs_pt_today": -0.1588}, {"period": "2026 H2", "calls": 33, "stock_move": 0.0891, "median_implied": 0.1723, "n_12m": 0, "ret_12m": null, "touched_12m": null, "vs_pt_today": -0.1588}], "rev": [{"period": "2025 Q1", "raises": 4, "cuts": 2, "unchanged": 1, "median_raise": 0.1556, "median_cut": -0.151, "stock_move": 0.4289, "largest_cut": "Piper Sandler $70→$55"}, {"period": "2025 Q2", "raises": 4, "cuts": 0, "unchanged": 3, "median_raise": 0.1186, "median_cut": null, "stock_move": 0.3172, "largest_cut": ""}, {"period": "2025 Q3", "raises": 5, "cuts": 0, "unchanged": 0, "median_raise": 0.1333, "median_cut": null, "stock_move": 0.2702, "largest_cut": ""}, {"period": "2025 Q4", "raises": 6, "cuts": 5, "unchanged": 1, "median_raise": 0.1529, "median_cut": -0.1364, "stock_move": -0.2684, "largest_cut": "Piper Sandler $105→$80"}, {"period": "2026 Q1", "raises": 1, "cuts": 5, "unchanged": 1, "median_raise": 0.0674, "median_cut": -0.25, "stock_move": -0.2342, "largest_cut": "Guggenheim $95→$60"}, {"period": "2026 Q2", "raises": 1, "cuts": 2, "unchanged": 2, "median_raise": 0.0462, "median_cut": -0.2187, "stock_move": 0.2811, "largest_cut": "HC Wainwright & Co. $95→$64"}, {"period": "2026 Q3", "raises": 5, "cuts": 4, "unchanged": 2, "median_raise": 0.1786, "median_cut": -0.125, "stock_move": 0.4138, "largest_cut": "Stifel $60→$50"}, {"period": "2026 Q4", "raises": 11, "cuts": 0, "unchanged": 5, "median_raise": 0.2192, "median_cut": null, "stock_move": -0.2297, "largest_cut": ""}], "peak": {"peak_date": "2026-09-28", "peak": 85.08, "drawdown": -0.2585, "raises": 11, "cuts": 0, "unchanged": 5}, "bcol": {"Jefferies": "#f97316", "Goldman Sachs": "#dc2626", "Needham": "#a855f7", "BTIG": "#06b6d4", "HC Wainwright & Co.": "#eab308", "Piper Sandler": "#ec4899", "Morgan Stanley": "#84cc16", "Guggenheim": "#a16207", "J.P. Morgan": "#6366f1"}, "fol": {"n": 77, "since": "2024-08-07", "ic_before60": 0.6359, "ic_after90": -0.243, "n_after90": 60, "n_quarters": 9, "ic_q_same": 0.0087, "ic_q_next": -0.0976, "rows": [{"group": "Stock up over the prior 60 days", "calls": 42, "raise": 0.8095, "cut": 0.0714, "held": 0.119, "median_raise": 0.1875, "median_cut": -0.2143}, {"group": "Stock down over the prior 60 days", "calls": 33, "raise": 0.2424, "cut": 0.4545, "held": 0.303, "median_raise": 0.065, "median_cut": -0.1429}]}, "abv": {"n": 99, "above": 0.9293, "n_below": 7, "below_neutral": 5, "below_done": 4, "below_done_rose": 0.0, "below_done_median": -0.156, "below_open": [{"date": "2026-04-13", "broker": "Jefferies", "rating": "Underperform", "pt": 35.0, "p0": 42.94, "vs_pt_today": 0.8026}, {"date": "2026-09-21", "broker": "Goldman Sachs", "rating": "Neutral", "pt": 75.0, "p0": 77.84, "vs_pt_today": -0.1588}, {"date": "2026-11-03", "broker": "Jefferies", "rating": "Hold", "pt": 70.0, "p0": 78.48, "vs_pt_today": -0.0987}], "q25": 0.1163, "q50": 0.1836, "q75": 0.3403, "rows": [{"group": "Buy / Outperform / Overweight", "calls": 72, "share": 0.7273, "above": 0.9861, "median_implied": 0.2613}, {"group": "Hold / Neutral / Equal-weight", "calls": 26, "share": 0.2626, "above": 0.8077, "median_implied": 0.074}, {"group": "Sell / Underweight", "calls": 1, "share": 0.0101, "above": 0.0, "median_implied": -0.1849}]}, "impl": [0.3253, 0.2349, 0.2651, 0.3554, 0.506, 0.4458, 0.4157, 0.1562, 0.1562, 0.0323, 0.1306, 0.1238, -0.1189, -0.0982, 0.4671, 0.286, 0.4289, 0.7316, 0.6079, -0.2094, 0.0062, 0.068, 0.0799, 0.1308, 0.5985, 0.4833, 0.4127, 0.3413, -0.0034, 0.0806, 0.0252, 0.1275, 0.2097, 0.1181, 0.1631, 0.1864, 0.1039, 0.2285, 0.2531, 0.1785, 0.0774, 0.1362, 0.1836, 0.1244, 0.2346, 0.1145, 0.1145, 0.3805, 0.1476, 0.133, 0.2411, 0.1357, 0.7806, 0.5531, 0.2942, 0.0354, 0.3131, 0.8178, 0.4735, 0.4078, -0.1849, 0.2576, 0.6171, 0.2836, 0.486, 0.5851, 0.0185, 0.1354, 0.4294, 0.6934, 0.1397, 0.2765, 0.5956, 0.2161, 0.3061, 0.1399, 0.2054, 0.2847, 0.0368, 0.0368, 0.0888, 0.1236, -0.0365, 0.1233, 0.3393, 0.0261, 0.1754, 0.0057, 0.1832, 0.2323, 0.2742, -0.1081, 0.1723, 0.1723, 0.0831, 0.134, 0.3361, 0.3989, 0.3362], "cons_gap": 0.276, "ev": {"ticker": "TEM", "title": "From the October 2025 high to today — what the broker notes said", "peak": {"date": "2025-10-08", "price": 103.25}, "note": "Curated by reading each broker PDF (text layer; OCR for the image-only Goldman note). Numbers in each item appear in the cited source; closes in the date line come from Yahoo Finance. The library holds only four notes that discuss Tempus, all from 2026, so the slide from the October 2025 high is not explained by any PDF here.", "events": [{"date": "2026-04-13", "title": "Jefferies starts at Underperform — near the low", "price_note": "close $42.94 the day before; $56.41 two days later", "items": [{"text": "Jefferies initiated at Underperform with a $35 target against a $42.94 close. Its case: no step-function catalyst in Diagnostics versus peers, a possible MolDX nationalisation that would compress the xR RNA test's $2.9k reimbursement, and caution on data as a standalone business.", "label": "Jefferies, 2026-04-13", "file_id": "212241154112581", "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/212241154112581/%E6%9D%B0%E5%AF%8C%E7%91%9E-%E8%AF%8A%E6%96%AD%EF%BC%9A%E8%80%90%E4%B9%85%E6%80%A7%E8%83%9C%E8%BF%87%E6%88%8F%E5%89%A7%E6%80%A7%EF%BC%8C%E8%A6%86%E7%9B%96CAI%E3%80%81VCYT%E5%92%8CTEM.pdf"}]}, {"date": "2026-05-08", "title": "Zero-coupon convertible issue", "price_note": "close $49.86", "items": [{"text": "Tempus priced $0.4bn of 0% convertible notes due 15-May-32 at a 40% conversion premium, per Barclays' table of recent converts.", "label": "Barclays, 2026-06-09", "file_id": "214528151845281", "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/214528151845281/Barclays-U.S.%20Equity~Linked%20Strategies%20AI%20Capex%20Funding%EF%BC%9A%20Why%20Equity%EF%BC%9F%20Why%20Converts%EF%BC%9F-260609.pdf"}]}, {"date": "2026-09-04", "title": "Morgan Stanley's reimbursement primer favours Tempus", "price_note": "close $64.66", "items": [{"text": "Morgan Stanley's precision-oncology reimbursement primer named Tempus, with Guardant and Natera, as the names most exposed to coverage and pricing tailwinds from CDx and ADLT-status tests. Tempus catalysts it lists: xT CDx ADLT rate migration and the xF FDA decision. Tempus is shown at $64.66 with no rating (\"++\").", "label": "Morgan Stanley, 2026-09-04", "file_id": "814882822812812", "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814882822812812/Morgan%20Stanley-Show%20Me%20The%20Money%EF%BC%9A%20Precision%20Oncology%20Reimbursement%20Primer-260904.pdf"}]}, {"date": "2026-09-21", "title": "Goldman starts at Neutral after the FDA approval rally", "price_note": "close $77.84 the day before", "items": [{"text": "Goldman initiated at Neutral with a $75 target against $77.84. The recent FDA approval of the solid-tumour xT companion diagnostic should add a ~$200 ASP uplift and ~$85 million of annualised revenue from 2027; an xF liquid-biopsy approval in 2H27 would lift its rate to ~$7,500 from $3,200 — up to $400 million of incremental revenue by 2028 combined.", "label": "Goldman Sachs, 2026-09-21", "file_id": "814824821558482", "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf"}, {"text": "The offset is the Data business: the top five customers are ~59% of revenue and several key contracts come up for extension over the next 1-2 years.", "label": "Goldman Sachs, 2026-09-21", "file_id": "814824821558482", "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf"}]}, {"date": "2026-11-03", "title": "Brokers chase the rebound with target raises", "price_note": "close $77.80", "items": [{"text": "Yahoo's analyst history shows a wave of raises on 2–3 November: Jefferies upgraded to Hold and doubled its target from $35 to $70; BTIG $80 → $100, Needham $75 → $89, Baird $85 → $92, Cantor Fitzgerald $80 → $92, HC Wainwright $68 → $85. No broker PDF in the library covers this.", "label": "Yahoo Finance analyst history", "url": "https://finance.yahoo.com/quote/TEM/analysis/"}]}]}};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (v, s=true) => v==null ? '–' : (s && v>0 ? '+' : '') + (v*100).toFixed(1) + '%';
+const pct0 = v => v==null ? '–' : Math.round(v*100) + '%';
+const usd = v => v==null ? '–' : '$' + Number(v).toLocaleString('en-US', {maximumFractionDigits: 2});
+const cls = v => v==null ? '' : (v>=0 ? 'pos' : 'neg');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function baseLayout(src, extra={}) {
+  // Source footer sits a fixed pixel distance under the x-axis labels; the bottom
+  // margin grows with its line count so it is never clipped.
+  const lines = src.split('<br>').length, xTitle = !!(extra.xaxis && extra.xaxis.title);
+  const shift = (xTitle ? 58 : 38) + (extra.footerPad || 0);  // footerPad: room for multi-line tick labels
+  delete extra.footerPad;
+  const lay = Object.assign({
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    font: {color: css('--ink'), size: 12},
+    xaxis: {gridcolor: css('--grid'), linecolor: css('--line'), zeroline: false},
+    yaxis: {gridcolor: css('--grid'), linecolor: css('--line'), zeroline: false},
+    legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}},
+    hoverlabel: {font: {size: 12}},
+    annotations: [{text: src, xref: 'paper', yref: 'paper', x: 0, y: 0, yshift: -shift, xanchor: 'left', yanchor: 'top',
+                   showarrow: false, align: 'left', font: {size: 10, color: css('--muted')}}],
+  }, extra);
+  lay.margin = Object.assign({l: 58, r: 18, t: 10}, extra.margin || {}, {b: shift + 14 * lines + 12});
+  return lay;
+}
+const LOG_TICKS = [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000];
+const cfg = {displaylogo: false, responsive: true, displayModeBar: false};
+const fitW = id => Math.max(40, Math.floor((document.getElementById(id).clientWidth - 90) / 6.2));
+const wrap = (s, n=150) => s.replace(new RegExp(`(.{1,${n}})(\\s|$)`, 'g'), '$1<br>').replace(/<br>$/, '');
+
+// ---------- header + KPIs
+const o = D.o12, k = D.kpi;
+document.getElementById('h1').textContent = `${D.name} (${D.ticker}) — analyst price targets vs actual price moves`;
+document.getElementById('sub').textContent = `As of ${D.asof} · ${k.n_calls} broker calls scored since ${k.first_call} · ${D.ver.length} recent calls re-checked in broker PDFs`;
+const verdict = o.ret_12m > o.median_implied ? 'too conservative' : 'too optimistic';
+document.getElementById('lede').innerHTML =
+  `Over the long run ${D.ticker}'s targets were <b>${verdict}</b>: the median call implied <b>${pct(o.median_implied)}</b>, ` +
+  `the stock actually returned <b>${pct(o.ret_12m)}</b> over the next 12 months. ` +
+  (k.recent_gap == null ? '' : `Today the stock trades <b>${(Math.abs(k.recent_gap) * 100).toFixed(1)}%</b> ${k.recent_gap < 0 ? 'below' : 'above'} the median PDF-verified target.`);
+const tiles = [
+  [pct(o.median_implied), 'Median implied upside (12m-complete calls)'],
+  [pct(o.ret_12m), 'Median actual 12-month return'],
+  [pct0(o.dir_12m), 'Stock moved the way the target implied (12m)'],
+  [pct0(o.touched_12m), 'Reached the target within 12 months'],
+  [(o.ic_12m>0?'+':'') + (o.ic_12m ?? 0).toFixed(2), 'Rank correlation, implied vs actual'],
+  [usd(k.last_price), `Last close (${k.last_date})`],
+  [usd(Math.round(k.cons_pt)), `Consensus target, ${k.cons_n} brokers (${pct(k.cons_pt / k.last_price - 1)})`],
+];
+document.getElementById('kpis').innerHTML = tiles.map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+// ---------- history chart
+const yfc = D.calls.filter(c => c.layer === 'yfinance'), vc = D.calls.filter(c => c.layer !== 'yfinance');
+const callText = c => `${c.broker}<br>${c.date} · ${c.rating ?? ''}<br>PT ${usd(c.pt)} (implied ${pct(c.implied)})` +
+  (c.ret_12m != null ? `<br>12m later: ${pct(c.ret_12m)}` : '');
+// Colour = broker (grey = other brokers); shape = source (circle Yahoo history, diamond broker PDF).
+const OTHER = 'Other brokers', bOf = c => c.broker in D.bcol ? c.broker : OTHER;
+const bColor = b => D.bcol[b] || css('--pt');
+const hist = [
+  {x: D.price.d, y: D.price.c, name: `${D.ticker} close`, type: 'scattergl', mode: 'lines', line: {color: css('--price'), width: 1.3}, hovertemplate: '%{x}<br>$%{y:,.2f}<extra></extra>'},
+  {x: D.cons.d, y: D.cons.pt, name: 'Consensus target', type: 'scatter', mode: 'lines', line: {color: css('--cons'), width: 2.2, shape: 'hv'}, customdata: D.cons.n, hovertemplate: '%{x}<br>Consensus $%{y:,.0f} (%{customdata} brokers)<extra></extra>'},
+  {x: D.cons.d, y: D.cons.fwd, name: 'Actual price 12 months later', type: 'scatter', mode: 'lines', line: {color: css('--fwd'), width: 1.6, dash: 'dash'}, hovertemplate: 'Target set %{x}<br>Price a year later $%{y:,.2f}<extra></extra>', connectgaps: false},
+  // Shape key (legend only).
+  {x: [null], y: [null], name: 'Yahoo history', type: 'scatter', mode: 'markers', marker: {symbol: 'circle', size: 7, color: css('--muted')}, hoverinfo: 'skip', legendgroup: '_key_y'},
+  {x: [null], y: [null], name: 'Verified in broker PDF', type: 'scatter', mode: 'markers', marker: {symbol: 'diamond', size: 9, color: css('--muted')}, hoverinfo: 'skip', legendgroup: '_key_v'},
+];
+[OTHER, ...Object.keys(D.bcol)].forEach(b => {
+  const y = yfc.filter(c => bOf(c) === b), v = vc.filter(c => bOf(c) === b), col = bColor(b === OTHER ? null : b);
+  // Plotly drops legend entries of empty traces, so a PDF-only broker gets its entry from the diamond trace.
+  if (y.length) hist.push({x: y.map(c => c.date), y: y.map(c => c.pt), name: b, legendgroup: b, type: 'scattergl', mode: 'markers',
+    marker: {symbol: 'circle', size: b === OTHER ? 5 : 6, color: col, opacity: b === OTHER ? .55 : .85},
+    text: y.map(callText), hovertemplate: '%{text}<extra>Yahoo</extra>'});
+  if (v.length) hist.push({x: v.map(c => c.date), y: v.map(c => c.pt), name: b, legendgroup: b, showlegend: !y.length, type: 'scatter', mode: 'markers',
+    marker: {symbol: 'diamond', size: 10, color: col, line: {width: 1, color: css('--panel')}},
+    text: v.map(callText), hovertemplate: '%{text}<extra>PDF</extra>'});
+});
+const histLayout = baseLayout(wrap(D.src_all, fitW('cHist')), {
+  yaxis: {type: 'log', title: 'US$', gridcolor: css('--grid'), zeroline: false, tickmode: 'array',
+          tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => '$' + v)},
+  xaxis: {gridcolor: css('--grid'), range: [D.price.d[0], D.price.d[D.price.d.length-1]]},
+  legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}},
+  // Phones: the long broker legend would squeeze the plot, so an HTML legend (#hLeg) replaces it.
+  showlegend: document.getElementById('cHist').clientWidth >= 600,
+});
+Plotly.newPlot('cHist', hist, histLayout, cfg);
+if (!histLayout.showlegend) {
+  const items = hist.map((t, i) => [t, i]).filter(([t]) => t.showlegend !== false), leg = document.getElementById('hLeg');
+  leg.innerHTML = items.map(([t], j) => {
+    const c = t.mode === 'lines' ? t.line.color : t.marker.color, sym = t.mode === 'lines' ? (t.line.dash ? '- -' : '—') : (t.marker.symbol === 'diamond' ? '◆' : '●');
+    return `<span data-j="${j}"><i style="color:${c}">${sym}</i>${esc(t.name)}</span>`;
+  }).join('');
+  leg.querySelectorAll('span').forEach(el => el.onclick = () => {
+    const t = items[+el.dataset.j][0], idx = hist.map((u, i) => [u, i]).filter(([u]) => t.legendgroup ? u.legendgroup === t.legendgroup : u === t).map(([, i]) => i);
+    const off = !el.classList.toggle('off');
+    Plotly.restyle('cHist', {visible: off ? true : 'legendonly'}, idx);
+  });
+}
+// Show all / Hide all broker targets (price + consensus lines stay on).
+const brokerIdx = hist.map((t, i) => [t, i]).filter(([t]) => t.legendgroup && !t.legendgroup.startsWith('_key')).map(([, i]) => i);
+function setBrokers(on) {
+  Plotly.restyle('cHist', {visible: on ? true : 'legendonly'}, brokerIdx);
+  document.querySelectorAll('#hLeg span').forEach(el => {
+    const t = hist.find(u => u.name === el.textContent.slice(el.querySelector('i').textContent.length));
+    if (t && t.legendgroup && !t.legendgroup.startsWith('_key')) el.classList.toggle('off', !on);
+  });
+}
+bShowAll.onclick = () => setBrokers(true);
+bHideAll.onclick = () => setBrokers(false);
+let scale = 'log', win = [D.price.d[0], D.price.d[D.price.d.length-1]];
+function yFit() {
+  const inW = d => d >= win[0] && d <= win[1], v = [];
+  D.price.d.forEach((d, i) => inW(d) && v.push(D.price.c[i]));
+  D.calls.forEach(c => inW(c.date) && v.push(c.pt));
+  D.cons.d.forEach((d, i) => { if (inW(d)) { v.push(D.cons.pt[i]); if (D.cons.fwd[i] != null) v.push(D.cons.fwd[i]); } });
+  const lo = Math.min(...v), hi = Math.max(...v);
+  return scale === 'log' ? [Math.log10(lo * 0.92), Math.log10(hi * 1.08)] : [lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05];
+}
+const FINE_TICKS = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000];
+function redraw() {
+  const r = yFit(), ticks = scale === 'log' && 10 ** (r[1] - r[0]) < 6 ? FINE_TICKS : LOG_TICKS;
+  Plotly.relayout('cHist', Object.assign({'xaxis.range': win, 'yaxis.autorange': false, 'yaxis.range': r}, scale === 'log'
+    ? {'yaxis.type': 'log', 'yaxis.tickmode': 'array', 'yaxis.tickprefix': '', 'yaxis.tickvals': ticks, 'yaxis.ticktext': ticks.map(v => '$' + v)}
+    : {'yaxis.type': 'linear', 'yaxis.tickmode': 'auto', 'yaxis.tickprefix': '$'}));
+  bLog.classList.toggle('on', scale === 'log'); bLin.classList.toggle('on', scale !== 'log');
+}
+bLog.onclick = () => { scale = 'log'; redraw(); };
+bLin.onclick = () => { scale = 'linear'; redraw(); };
+document.querySelectorAll('.ctrls button[data-y]').forEach(b => b.onclick = () => {
+  const n = +b.dataset.y, end = D.price.d[D.price.d.length-1], st = new Date(end);
+  st.setFullYear(st.getFullYear() - n);
+  win = [n ? st.toISOString().slice(0, 10) : D.price.d[0], end];
+  document.querySelectorAll('.ctrls button[data-y]').forEach(x => x.classList.toggle('on', x === b));
+  redraw();
+});
+
+// ---------- verified step chart
+const pal = ['#2563eb', '#d97706', '#059669', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+const v0 = new Date(D.ver[0].date); v0.setDate(v0.getDate() - 20);
+const vStart = v0.toISOString().slice(0, 10), lastD = D.price.d[D.price.d.length-1];
+const pi = D.price.d.findIndex(d => d >= vStart);
+const verTr = [{x: D.price.d.slice(pi), y: D.price.c.slice(pi), name: `${D.ticker} close`, mode: 'lines', line: {color: css('--price'), width: 1.5}, hovertemplate: '%{x}<br>$%{y:,.2f}<extra></extra>'}];
+[...new Set(D.ver.map(v => v.broker))].forEach((b, i) => {
+  const g = D.ver.filter(v => v.broker === b);
+  const col = D.bcol[b] || pal[i % pal.length];
+  verTr.push({x: [...g.map(v => v.date), lastD], y: [...g.map(v => v.pt), g[g.length-1].pt], name: `${b} (${usd(g[g.length-1].pt)})`,
+    mode: 'lines+markers', line: {shape: 'hv', color: col, width: 1.6},
+    marker: {symbol: 'diamond', size: [...g.map(() => 9), 0], color: col},
+    customdata: [...g.map(v => v.pdf_url), null],
+    text: [...g.map(v => `${b} · ${v.date}<br>PT ${usd(v.pt)}${v.prior_pt && v.prior_pt !== v.pt ? ' (from ' + usd(v.prior_pt) + ')' : ''}<br>Close before: ${usd(v.p0)} · implied ${pct(v.implied)}<br>Today vs PT: ${pct(v.vs_pt_today)}<br><i>click to open PDF</i>`), ''],
+    hovertemplate: '%{text}<extra></extra>'});
+});
+Plotly.newPlot('cVer', verTr, baseLayout(wrap(D.src_ver, fitW('cVer')), {yaxis: {title: 'US$', gridcolor: css('--grid'), zeroline: false}, xaxis: {range: [vStart, lastD], gridcolor: css('--grid')}}), cfg);
+document.getElementById('cVer').on('plotly_click', e => {
+  // Event markers sit on the close line, so a click there may report the price point instead: match by date too.
+  const evHit = e.points.find(q => typeof q.customdata === 'string' && q.customdata.startsWith('evt:'));
+  const evDay = D.ev && !evHit ? (window.evX || []).indexOf(e.points[0].x) : -1;
+  const u = evHit ? evHit.customdata : evDay >= 0 ? 'evt:' + evDay : e.points[0].customdata;
+  if (typeof u === 'string' && u.startsWith('evt:')) showEvPop(+u.slice(4), e.event);
+  else if (typeof u === 'string' && u.startsWith('http')) window.open(u, '_blank');
+});
+// Event info box: opened by clicking a numbered marker; closes on ×, Escape or a click elsewhere.
+// Price context (close on the day, vs the high, 5 days before/20 days after) comes from the same yfinance closes as the chart.
+function evStats(e) {
+  const d = D.price.d, c = D.price.c;
+  let j = d.findIndex(x => x > e.date); j = j < 0 ? d.length - 1 : Math.max(0, j - 1);
+  const chg = (a, b) => (a >= 0 && b < c.length && b > a) ? c[b] / c[a] - 1 : null;
+  const cell = (l, v) => `<div><span>${l}</span><b class="${v == null ? '' : v >= 0 ? 'pos' : 'neg'}">${v == null ? '—' : pct(v)}</b></div>`;
+  const pk = D.ev.peak ? c[j] / D.ev.peak.price - 1 : null;
+  return `<div class="evst"><div><span>Close ${d[j]}</span><b>${usd(c[j])}</b></div>` +
+    (pk != null ? cell('vs high', pk) : '') + cell('5 days before', chg(j - 5, j)) +
+    cell('next 20 days', j + 20 < c.length ? chg(j, j + 20) : null) + '</div>';
+}
+// Verified target changes from 3 days before to 10 days after the event.
+function evPts(e) {
+  const t = new Date(e.date), lo = new Date(t - 3 * 864e5).toISOString().slice(0, 10), hi = new Date(+t + 10 * 864e5).toISOString().slice(0, 10);
+  const g = D.ver.filter(v => v.date >= lo && v.date <= hi);
+  if (!g.length) return '';
+  return `<div class="evpt"><div class="h">Verified target changes, ${lo} to ${hi}</div><table>` + g.map(v => {
+    const ch = v.prior_pt && v.prior_pt !== v.pt ? v.pt / v.prior_pt - 1 : null;
+    return `<tr><td>${v.date}</td><td style="text-align:left"><span class="dot" style="background:${D.bcol[v.broker] || 'var(--ver)'}"></span>${esc(v.broker)}</td>` +
+      `<td>${v.prior_pt && v.prior_pt !== v.pt ? usd(v.prior_pt) + ' → ' : ''}<b>${usd(v.pt)}</b></td>` +
+      `<td class="${ch == null ? '' : ch >= 0 ? 'pos' : 'neg'}">${ch == null ? (v.prior_pt ? 'held' : 'new') : pct(ch)}</td>` +
+      `<td><a class="src" href="${esc(v.pdf_url)}" target="_blank">PDF</a></td></tr>`;
+  }).join('') + '</table></div>';
+}
+const evPop = document.getElementById('evPop');
+function hideEvPop() { evPop.hidden = true; }
+function showEvPop(i, ev) {
+  const e = D.ev.events[i], srcA = it => `<a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
+  evPop.innerHTML = `<button class="x" aria-label="Close">×</button>` +
+    `<div class="d"><span class="n">${i + 1}</span>${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div>` +
+    `<div class="t">${esc(e.title)}</div>${evStats(e)}<ul>${e.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('')}</ul>${evPts(e)}` +
+    `<a class="more" href="#ev${i + 1}">Show in the timeline below ↓</a>`;
+  evPop.hidden = false;
+  const wrap = evPop.parentElement.getBoundingClientRect(), w = evPop.offsetWidth, h = evPop.offsetHeight;
+  let x = (ev && ev.clientX != null ? ev.clientX - wrap.left : wrap.width / 2) + 14;
+  if (x + w > wrap.width - 8) x = Math.max(8, x - w - 28);
+  let y = (ev && ev.clientY != null ? ev.clientY - wrap.top : 60) - h / 2;
+  y = Math.max(8, Math.min(y, wrap.height - h - 8));
+  evPop.style.left = x + 'px'; evPop.style.top = y + 'px';
+  evPop.querySelector('.x').onclick = ev2 => { ev2.stopPropagation(); hideEvPop(); };
+  evPop.querySelector('.more').onclick = ev2 => {
+    ev2.preventDefault(); hideEvPop();
+    const li = document.getElementById('ev' + (i + 1)); li.scrollIntoView({behavior: 'smooth', block: 'center'});
+    li.classList.add('hl'); setTimeout(() => li.classList.remove('hl'), 1800);
+  };
+}
+document.addEventListener('keydown', k => { if (k.key === 'Escape') hideEvPop(); });
+document.addEventListener('click', k => { if (!evPop.hidden && !evPop.contains(k.target) && !k.target.closest('#cVer')) hideEvPop(); });
+
+// ---------- why the stock moved (curated events, each point cites its broker PDF)
+if (!D.ev) document.getElementById('sEv').remove();
+else {
+  const E = D.ev, srcA = it => `<a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
+  document.getElementById('evTitle').textContent = E.title;
+  document.getElementById('evNote').innerHTML = (E.peak ? `High: <b>${usd(E.peak.price)}</b> on ${E.peak.date}. ` : '') +
+    'Each point paraphrases the linked broker note; the numbers appear in that source. The numbered markers match the circles on the chart above.' +
+    (E.note ? `<br><i>${esc(E.note)}</i>` : '');
+  document.getElementById('evList').innerHTML = E.events.map((e, i) =>
+    `<li id="ev${i + 1}"><span class="n">${i + 1}</span><div class="d">${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div><div class="t">${esc(e.title)}</div>` +
+    `<ul>${e.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('')}</ul></li>`).join('');
+  if (E.before_peak) {
+    if (E.before_peak.title) document.getElementById('bpTitle').textContent = E.before_peak.title;
+    document.getElementById('bpNote').textContent = E.before_peak.summary;
+    document.getElementById('bpList').innerHTML = E.before_peak.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('');
+  } else { ['bpTitle', 'bpNote', 'bpList'].forEach(id => document.getElementById(id).remove()); }
+  // Numbered markers on the verified-targets chart at each event's close.
+  const closeOn = d => { let j = D.price.d.findIndex(x => x > d); j = j < 0 ? D.price.d.length - 1 : Math.max(0, j - 1); return [D.price.d[j], D.price.c[j]]; };
+  const pts = E.events.map((e, i) => [...closeOn(e.date), i + 1, `${e.date}: ${esc(e.title)}<br><i>click for details</i>`]);
+  window.evX = pts.map(p => p[0]);
+  Plotly.addTraces('cVer', {x: pts.map(p => p[0]), y: pts.map(p => p[1]), mode: 'markers+text', name: 'Events (see list below)',
+    text: pts.map(p => String(p[2])), textposition: 'middle center', textfont: {size: 10, color: '#111'},
+    marker: {size: 18, color: css('--ver'), line: {width: 1, color: css('--panel')}},
+    customdata: pts.map((p, i) => 'evt:' + i), hovertext: pts.map(p => p[3]), hovertemplate: '%{hovertext}<extra>event %{text}</extra>'});
+}
+
+// ---------- scatter
+const s12 = D.calls.filter(c => c.ret_12m != null);
+const lo = Math.min(-0.6, ...s12.map(c => c.implied)), hi = Math.max(...s12.map(c => c.implied), ...s12.map(c => c.ret_12m)) + .1;
+Plotly.newPlot('cScat', [
+  {x: s12.map(c => c.implied*100), y: s12.map(c => c.ret_12m*100), mode: 'markers', type: 'scattergl', name: 'Call',
+   marker: {size: 6, opacity: .8, color: s12.map(c => +c.date.slice(0, 4)), colorscale: 'Viridis', colorbar: {title: {text: 'Year', side: 'right'}, thickness: 10}},
+   text: s12.map(callText), hovertemplate: '%{text}<extra></extra>'},
+  {x: [lo*100, hi*100], y: [lo*100, hi*100], mode: 'lines', name: 'Return = implied upside', line: {dash: 'dash', color: css('--ver'), width: 1.2}, hoverinfo: 'skip'},
+], baseLayout(wrap(D.src_all, fitW('cScat')), {showlegend: false, xaxis: {title: 'Implied upside at call (%)', gridcolor: css('--grid'), zerolinecolor: css('--line')},
+  yaxis: {title: 'Actual 12-month return (%)', gridcolor: css('--grid'), zerolinecolor: css('--line')}, margin: {l: 58, r: 10, t: 10, b: 110}}), cfg);
+
+// ---------- by year
+const Y = D.years.filter(y => y.n_12m > 0);
+Plotly.newPlot('cYear', [
+  {x: Y.map(y => y.group), y: Y.map(y => y.median_implied*100), type: 'bar', name: 'Median implied upside', marker: {color: css('--pt')}, hovertemplate: '%{x}: %{y:.1f}%<extra>implied</extra>'},
+  {x: Y.map(y => y.group), y: Y.map(y => y.ret_12m*100), type: 'bar', name: 'Median actual 12m return', marker: {color: css('--cons')}, customdata: Y.map(y => y.n_12m), hovertemplate: '%{x}: %{y:.1f}% (n=%{customdata})<extra>actual</extra>'},
+  {x: Y.map(y => y.group), y: Y.map(y => y.touched_12m*100), type: 'scatter', mode: 'lines+markers', name: 'Reached target within 12m', yaxis: 'y2', line: {color: css('--ver')}, hovertemplate: '%{x}: %{y:.0f}%<extra>reached PT</extra>'},
+], baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 'group', margin: {l: 52, r: 48, t: 10, b: 110},
+  yaxis: {title: '%', gridcolor: css('--grid'), zerolinecolor: css('--line')},
+  yaxis2: {overlaying: 'y', side: 'right', range: [0, 105], title: 'Reached PT %', showgrid: false},
+  xaxis: {type: 'category', gridcolor: css('--grid')}}), cfg);
+
+// ---------- sortable tables (multi-column)
+// Click a header: it becomes the main sort and earlier sorts stay as tie-breakers (so "PT" then "Broker"
+// = grouped by broker, highest target first). Click the main column again to flip it; Shift-click adds a
+// tie-breaker instead. The caption shows the current order and a Reset link.
+function table(id, cols, rows) {
+  const t = document.getElementById(id); let keys = [];
+  const colOf = k => cols.find(c => c.k === k);
+  const isNum = k => rows.some(r => typeof r[k] === 'number');
+  const cmp = (a, b) => {
+    for (const {k, dir} of keys) {
+      const x = a[k], y = b[k];
+      if ((x == null) !== (y == null)) return x == null ? 1 : -1;      // blanks always last
+      if (x == null) continue;
+      const d = typeof x === 'string' ? x.localeCompare(y, undefined, {sensitivity: 'base', numeric: true}) : (x > y) - (x < y);
+      if (d) return d * dir;
+    }
+    return 0;
+  };
+  const draw = () => {
+    const r = keys.length ? [...rows].sort(cmp) : rows;
+    const mark = k => { const i = keys.findIndex(q => q.k === k); if (i < 0) return '';
+      const a = keys[i].dir > 0 ? '▲' : '▼'; return i === 0 ? ` <span class="sa">${a}</span>` : ` <span class="sa2">${a}${i + 1}</span>`; };
+    const cap = keys.length ? `<caption>Sorted by ${keys.map(q => `<b>${colOf(q.k).h}</b> ${q.dir > 0 ? '▲' : '▼'}`).join(', then ')} · <a href="#" class="rs">Reset</a></caption>` : '';
+    t.innerHTML = cap + '<thead><tr>' + cols.map((c, i) => `<th class="${c.l ? 'l' : ''}" data-i="${i}" title="Click to sort; Shift-click to add a tie-breaker">${c.h}${mark(c.k)}</th>`).join('') + '</tr></thead><tbody>' +
+      r.map(row => '<tr>' + cols.map(c => `<td class="${c.l ? 'l' : ''} ${c.c ? c.c(row[c.k]) : ''}">${c.f ? c.f(row[c.k], row) : esc(row[c.k])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    t.querySelectorAll('th').forEach(th => th.onclick = ev => {
+      const k2 = cols[+th.dataset.i].k, i = keys.findIndex(q => q.k === k2), dflt = isNum(k2) ? -1 : 1;
+      if (ev.shiftKey) { if (i >= 0) keys[i].dir *= -1; else keys.push({k: k2, dir: dflt}); }
+      else if (i === 0) keys[0].dir *= -1;
+      else { const old = i > 0 ? keys.splice(i, 1)[0] : null; keys.unshift({k: k2, dir: old ? old.dir : dflt}); }
+      keys = keys.slice(0, 3); draw();
+    });
+    const rs = t.querySelector('a.rs'); if (rs) rs.onclick = ev => { ev.preventDefault(); keys = []; draw(); };
+  };
+  draw();
+}
+const touchF = (v, r) => r.days_to_touch != null ? `yes (${r.days_to_touch}d)` : (r.window_complete ? 'no' : '<span class="chip">not yet</span>');
+table('tVer', [
+  {h: 'Date', k: 'date', l: 1, f: (v, r) => r.pdf_url ? `<a href="${esc(r.pdf_url)}" target="_blank">${v}</a>` : v},
+  {h: 'Broker', k: 'broker', l: 1}, {h: 'Rating', k: 'rating', l: 1},
+  {h: 'PT', k: 'pt', f: usd}, {h: 'Prior', k: 'prior_pt', f: usd}, {h: 'Close before', k: 'p0', f: usd},
+  {h: 'Implied', k: 'implied', f: v => pct(v), c: cls}, {h: '3m', k: 'ret_3m', f: v => pct(v), c: cls},
+  {h: '6m', k: 'ret_6m', f: v => pct(v), c: cls}, {h: '12m', k: 'ret_12m', f: v => pct(v), c: cls},
+  {h: 'Reached PT', k: 'days_to_touch', f: touchF}, {h: 'Today vs PT', k: 'vs_pt_today', f: v => pct(v), c: cls},
+], D.ver);
+table('tBro', [
+  {h: 'Broker', k: 'group', l: 1}, {h: 'Calls', k: 'calls'}, {h: 'Median implied', k: 'median_implied', f: v => pct(v), c: cls},
+  {h: '12m return', k: 'ret_12m', f: v => pct(v), c: cls}, {h: `12m vs ${D.sector.short}`, k: 'xs_sec_12m', f: v => pct(v), c: cls},
+  {h: 'Right direction', k: 'dir_12m', f: pct0}, {h: 'On pace', k: 'pace_12m', f: pct0},
+  {h: 'Reached PT', k: 'touched_12m', f: pct0}, {h: 'IC 12m', k: 'ic_12m', f: v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2)},
+], D.brokers);
+const nm = D.xc.filter(x => x.status === 'match').length;
+document.getElementById('xcNote').textContent = `Of ${D.xc.length} PDF-verified calls, Yahoo's history has the same broker and target within ±21 days for ${nm} (${pct0(nm / D.xc.length)}). PDF calls it lacks are added to the scored set.`;
+table('tXc', [
+  {h: 'Date', k: 'date', l: 1}, {h: 'Broker', k: 'broker', l: 1}, {h: 'PDF PT', k: 'pdf_pt', f: usd},
+  {h: 'Yahoo PT(s) ±21d', k: 'yf_pt', l: 1}, {h: 'Status', k: 'status', l: 1, f: v => `<span class="chip">${esc(v)}</span>`},
+  {h: 'Yahoo lag (days)', k: 'lag_days', f: v => v ?? ''},
+], D.xc);
+
+// ---------- half-year cohorts + raises vs cuts
+if (!D.coh.length) document.getElementById('sCoh').remove();
+else table('tCoh', [
+  {h: 'Half-year', k: 'period', l: 1}, {h: 'Calls', k: 'calls'},
+  {h: 'Stock move', k: 'stock_move', f: v => pct(v), c: cls},
+  {h: 'Median implied', k: 'median_implied', f: v => pct(v), c: cls},
+  {h: 'Median 12m return', k: 'ret_12m', f: (v, r) => v == null ? '<span class="chip">not yet</span>' : `${pct(v)} <span style="color:var(--muted)">(n=${r.n_12m})</span>`, c: cls},
+  {h: 'Reached PT (12m)', k: 'touched_12m', f: pct0},
+  {h: 'Today vs PT', k: 'vs_pt_today', f: v => pct(v), c: cls},
+], D.coh);
+if (!D.rev.length) document.getElementById('sRev').remove();
+else {
+  const P = D.peak;
+  document.getElementById('revNote').innerHTML = (P.peak_date ? `${D.ticker} peaked at <b>${usd(P.peak)}</b> on ${P.peak_date} and is <b>${pct(P.drawdown)}</b> since. Over that stretch brokers raised targets <b>${P.raises}</b> times, cut <b>${P.cuts}</b> and held <b>${P.unchanged}</b>. ` : '') +
+    'Bars count calls by quarter where the broker\'s prior target is known (a change under ±0.5% counts as held); the line is the stock\'s move over the same quarter.';
+  const R = D.rev, q = R.map(r => r.period.replace(/\d{2}(\d{2}) (Q\d)/, "$2<br>'$1"));
+  // Line up the zero of the call-count axis with the zero of the stock-move axis.
+  // Keep at least a third of the height below zero so a falling stock's line isn't squashed.
+  const up = Math.max(1, ...R.map(r => r.raises + r.unchanged)) * 1.1, dn = Math.max(up / 2, ...R.map(r => r.cuts * 1.1));
+  const fr = dn / (up + dn), mv = R.map(r => (r.stock_move ?? 0) * 100);
+  const S = Math.max(Math.max(0, ...mv.map(v => -v)) / fr, Math.max(0, ...mv) / (1 - fr), 5) * 1.1;
+  const srcRev = `Source: target changes (prior → new PT) from Yahoo Finance analyst history (yfinance upgrades_downgrades) + broker PDFs in the zsxq library; stock move: Yahoo Finance closes, ${R[0].period}–${k.last_date}`;
+  Plotly.newPlot('cRev', [
+    {x: q, y: R.map(r => r.raises), type: 'bar', name: 'Target raised', marker: {color: css('--pos')}, customdata: R.map(r => r.median_raise), hovertemplate: '%{x}: %{y} raises (median %{customdata:+.1%})<extra></extra>'},
+    {x: q, y: R.map(r => -r.cuts), type: 'bar', name: 'Target cut', marker: {color: css('--neg')}, textposition: 'none', text: R.map(r => r.largest_cut ? 'largest: ' + r.largest_cut : ''), customdata: R.map(r => r.cuts), hovertemplate: '%{x}: %{customdata} cuts<br>%{text}<extra></extra>'},
+    {x: q, y: R.map(r => r.unchanged), type: 'bar', name: 'Held', marker: {color: css('--pt')}, hovertemplate: '%{x}: %{y} held<extra></extra>'},
+    {x: q, y: R.map(r => r.stock_move * 100), type: 'scatter', mode: 'lines+markers', name: `${D.ticker} move in quarter`, yaxis: 'y2', line: {color: css('--price'), width: 1.8}, hovertemplate: '%{x}: %{y:+.1f}%<extra>stock</extra>'},
+  ], baseLayout(wrap(srcRev, fitW('cRev')), {barmode: 'relative', margin: {l: 52, r: 56, t: 10}, footerPad: 16,
+    yaxis: {title: 'Calls (cuts below zero)', range: [-dn, up], gridcolor: css('--grid'), zerolinecolor: css('--line')},
+    yaxis2: {overlaying: 'y', side: 'right', title: 'Stock move %', range: [-fr * S, (1 - fr) * S], showgrid: false, zeroline: false, ticksuffix: '%'},
+    xaxis: {type: 'category', tickangle: 0, gridcolor: css('--grid')}}), cfg);
+  table('tRev', [
+    {h: 'Quarter', k: 'period', l: 1}, {h: 'Stock move', k: 'stock_move', f: v => pct(v), c: cls},
+    {h: 'Raises', k: 'raises'}, {h: 'Cuts', k: 'cuts'}, {h: 'Held', k: 'unchanged'},
+    {h: 'Median raise', k: 'median_raise', f: v => pct(v), c: cls}, {h: 'Median cut', k: 'median_cut', f: v => pct(v), c: cls},
+    {h: 'Largest cut', k: 'largest_cut', l: 1, f: v => v ? esc(v) : '–'},
+  ], R);
+}
+
+// ---------- how the targets behave
+if (!D.fol.rows || !D.abv.rows) document.getElementById('sBeh').remove();
+else {
+  const F = D.fol, A = D.abv, [fu, fd] = F.rows;
+  const ic = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2);
+  document.getElementById('folNote').innerHTML =
+    `Across ${F.n} calls since ${F.since} where the broker's previous target is known, the size of the target change correlates <b>${ic(F.ic_before60)}</b> with ${D.ticker}'s move over the 60 days <b>before</b> the call and <b>${ic(F.ic_after90)}</b> with its move over the 90 days <b>after</b> (rank correlation). ` +
+    `Quarter by quarter, the raise-vs-cut balance correlates ${ic(F.ic_q_same)} with that quarter's stock move and ${ic(F.ic_q_next)} with the next. Target changes record the move that already happened; they don't forecast the next one.`;
+  const grp = ['After a rise<br>(prior 60 days)', 'After a fall<br>(prior 60 days)'];
+  const srcFol = `Source: target changes (prior → new PT) from Yahoo Finance analyst history + broker PDFs in the zsxq library; ${D.ticker} closes: Yahoo Finance, ${F.since}–${k.last_date}`;
+  Plotly.newPlot('cFol', [
+    {x: grp, y: [fu.raise * 100, fd.raise * 100], type: 'bar', name: 'Raised', marker: {color: css('--pos')}, customdata: [fu.calls, fd.calls], hovertemplate: '%{y:.0f}% raised (of %{customdata} calls)<extra></extra>'},
+    {x: grp, y: [fu.held * 100, fd.held * 100], type: 'bar', name: 'Held', marker: {color: css('--pt')}, hovertemplate: '%{y:.0f}% held<extra></extra>'},
+    {x: grp, y: [fu.cut * 100, fd.cut * 100], type: 'bar', name: 'Cut', marker: {color: css('--neg')}, hovertemplate: '%{y:.0f}% cut<extra></extra>'},
+  ], baseLayout(wrap(srcFol, fitW('cFol')), {barmode: 'stack', margin: {l: 48, r: 10, t: 10}, footerPad: 16,
+    legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}, traceorder: 'normal'},
+    yaxis: {title: '% of calls', range: [0, 100], ticksuffix: '%', gridcolor: css('--grid')}, xaxis: {tickangle: 0}}), cfg);
+  table('tFol', [
+    {h: 'Before the call', k: 'group', l: 1}, {h: 'Calls', k: 'calls'}, {h: 'Raised', k: 'raise', f: pct0},
+    {h: 'Cut', k: 'cut', f: pct0}, {h: 'Held', k: 'held', f: pct0},
+    {h: 'Median raise', k: 'median_raise', f: v => pct(v), c: cls}, {h: 'Median cut', k: 'median_cut', f: v => pct(v), c: cls},
+  ], F.rows);
+
+  document.getElementById('abvNote').innerHTML =
+    `<b>${pct0(A.above)}</b> of ${A.n} calls set a target above the close before the note. Half of all calls implied <b>${pct(A.q25)}</b> to <b>${pct(A.q75)}</b> (median ${pct(A.q50)}); ` +
+    `today's consensus implies <b>${pct(D.cons_gap)}</b>. A 12-month target is an expected price, so a Buy target sits above the price by construction — read the upside against its usual range, not on its own.`;
+  const iv = D.impl.map(v => v * 100), cg = D.cons_gap == null ? null : D.cons_gap * 100;
+  const xmax = Math.max(Math.min(Math.max(...iv), 120), (cg ?? 0) + 10), xmin = Math.max(Math.min(...iv), -40) - 5;
+  const shapes = [{type: 'rect', xref: 'x', yref: 'paper', x0: A.q25 * 100, x1: A.q75 * 100, y0: 0, y1: 1, fillcolor: css('--cons'), opacity: .12, line: {width: 0}, layer: 'below'},
+                  {type: 'line', xref: 'x', yref: 'paper', x0: 0, x1: 0, y0: 0, y1: 1, line: {color: css('--muted'), width: 1}}];
+  const notes = [{x: (A.q25 + A.q75) * 50, y: 1, xref: 'x', yref: 'paper', yanchor: 'bottom', showarrow: false, text: 'middle half of calls', font: {size: 10, color: css('--muted')}}];
+  if (cg != null) {
+    shapes.push({type: 'line', xref: 'x', yref: 'paper', x0: cg, x1: cg, y0: 0, y1: 1, line: {color: css('--ver'), width: 2, dash: 'dot'}});
+    notes.push({x: cg, y: .92, xref: 'x', yref: 'paper', xanchor: 'right', showarrow: false, text: `today's consensus ${pct(D.cons_gap)} `, font: {size: 11, color: css('--ver')}});
+  }
+  const srcImp = `Source: broker PTs from Yahoo Finance analyst history + broker PDFs in the zsxq library; implied upside = PT ÷ close before the call − 1 (${A.n} calls, ${k.first_call}–${D.ver[D.ver.length - 1].date}); prices: Yahoo Finance to ${k.last_date}`;
+  const lay = baseLayout(wrap(srcImp, fitW('cImp')), {showlegend: false, margin: {l: 48, r: 10, t: 22}, bargap: .05,
+    xaxis: {title: 'Implied upside at the call (%)', range: [xmin, xmax], ticksuffix: '%', gridcolor: css('--grid'), zeroline: false},
+    yaxis: {title: 'Calls', gridcolor: css('--grid')}, shapes});
+  lay.annotations = lay.annotations.concat(notes);
+  Plotly.newPlot('cImp', [{x: iv, type: 'histogram', xbins: {size: 5}, marker: {color: css('--pt'), line: {width: .5, color: css('--panel')}}, hovertemplate: '%{x}: %{y} calls<extra></extra>'}], lay, cfg);
+  table('tAbv', [
+    {h: 'Rating', k: 'group', l: 1}, {h: 'Calls', k: 'calls'}, {h: 'Share', k: 'share', f: pct0},
+    {h: 'Target above price', k: 'above', f: pct0}, {h: 'Median implied', k: 'median_implied', f: v => pct(v), c: cls},
+  ], A.rows);
+  const open = (A.below_open || []).map(r => `${esc(r.broker)} ${esc(r.rating)} ${usd(r.pt)} on ${r.date} (close ${usd(r.p0)}; today ${pct(r.vs_pt_today)} vs that target)`);
+  document.getElementById('belowNote').innerHTML =
+    `<b>Targets below the price are rare:</b> ${A.n_below} of ${A.n}, ${A.below_neutral} of them Hold-type. ` +
+    (A.below_done ? `Of the ${A.below_done} with a full year of history, ${D.ticker} rose after ${pct0(A.below_done_rose)} (median ${pct(A.below_done_median)}). ` : '') +
+    (open.length ? `Still within their year: ${open.join('; ')}.` : '');
+}
+
+// ---------- method
+const drop = D.dropped.map(d => `${esc(d.broker)} ${d.date} PT ${usd(d.pt)} vs close ${usd(d.p0)}`).join('; ') || 'none';
+document.getElementById('method').innerHTML = [
+  `Base price is the close <b>before</b> the call date (most notes publish pre-market). Returns are price only; excess return subtracts the ${esc(D.sector.label)} (${esc(D.sector.sym)}).`,
+  '<b>Reached PT</b> = any daily close at or above the target (at or below for targets under the price) within 365 days; only calls with a full year of history count in the rates.',
+  'Recent targets are string-matched in the broker PDF (cover box or valuation sentence; OCR for image-only notes). Undated PDFs are dated from the note text or the cover price.',
+  `Dropped as data errors (implied upside outside −70%/+200%): ${drop}.`,
+  'Brokers reiterate the same target many times; each reiteration is a row, so busy periods weigh more. One stock, mostly one long AI-driven bull run — not a general verdict on analyst skill.',
+  'The dashed "price 12 months later" line stops a year before today by construction.',
+].map(s => `<li>${s}</li>`).join('');
+</script>
+</body>
+</html>

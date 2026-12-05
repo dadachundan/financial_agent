@@ -1,0 +1,26 @@
+[
+ {
+  "date": "2026-04-13",
+  "broker": "Jefferies",
+  "rating": "Underperform",
+  "pt": 35,
+  "prior_pt": null,
+  "ccy": "USD",
+  "file_id": 212241154112581,
+  "pdf_name": "杰富瑞-诊断：耐久性胜过戏剧性，覆盖CAI、VCYT和TEM.pdf",
+  "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/212241154112581/%E6%9D%B0%E5%AF%8C%E7%91%9E-%E8%AF%8A%E6%96%AD%EF%BC%9A%E8%80%90%E4%B9%85%E6%80%A7%E8%83%9C%E8%BF%87%E6%88%8F%E5%89%A7%E6%80%A7%EF%BC%8C%E8%A6%86%E7%9B%96CAI%E3%80%81VCYT%E5%92%8CTEM.pdf",
+  "date_note": "date printed in the note (April 13, 2026); initiation"
+ },
+ {
+  "date": "2026-09-21",
+  "broker": "Goldman Sachs",
+  "rating": "Neutral",
+  "pt": 75,
+  "prior_pt": null,
+  "ccy": "USD",
+  "file_id": 814824821558482,
+  "pdf_name": "Goldman Sachs-Tempus AI Inc. （TEM.US）Diagnostic Business Growth Catalysts Paired with Data Business Uncertainty； Initiate at Neutral-260921.pdf",
+  "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf",
+  "date_note": "date printed in the note (21 September 2026); initiation"
+ }
+]

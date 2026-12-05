@@ -48,7 +48,7 @@ def _records(df: pd.DataFrame, cols) -> list[dict]:
 
 def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, brokers, xc,
                dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None, colors=None,
-               follow=None, above=None, cons_gap=None, events=None) -> str:
+               follow=None, above=None, cons_gap=None, events=None, sector=None) -> str:
     first = max(px.index.min(), cons["month"].min())
     p = px.loc[first:]
     payload = {
@@ -68,6 +68,7 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "brokers": [{k: _clean(v) for k, v in r.items()} for r in brokers],
         "xc": _records(xc, ["date", "broker", "pdf_pt", "yf_pt", "status", "lag_days"]),
         "dropped": [{k: _clean(v) for k, v in d.items()} for d in dropped],
+        "sector": dict(sector or {"sym": "^SOX", "label": "PHLX Semiconductor index", "short": "SOX"}),
         "src_all": src_all, "src_ver": src_ver, "kpi": {k: _clean(v) for k, v in kpi.items()},
         "o12": {k: _clean(v) for k, v in overall12.items()},
         "coh": [{k: _clean(v) for k, v in r.items()} for r in cohorts],
@@ -292,8 +293,8 @@ document.getElementById('sub').textContent = `As of ${D.asof} · ${k.n_calls} br
 const verdict = o.ret_12m > o.median_implied ? 'too conservative' : 'too optimistic';
 document.getElementById('lede').innerHTML =
   `Over the long run ${D.ticker}'s targets were <b>${verdict}</b>: the median call implied <b>${pct(o.median_implied)}</b>, ` +
-  `the stock actually returned <b>${pct(o.ret_12m)}</b> over the next 12 months. The recent cohort breaks the pattern — ` +
-  `the stock now trades <b>${pct(k.recent_gap)}</b> below the median PDF-verified target.`;
+  `the stock actually returned <b>${pct(o.ret_12m)}</b> over the next 12 months. ` +
+  (k.recent_gap == null ? '' : `Today the stock trades <b>${(Math.abs(k.recent_gap) * 100).toFixed(1)}%</b> ${k.recent_gap < 0 ? 'below' : 'above'} the median PDF-verified target.`);
 const tiles = [
   [pct(o.median_implied), 'Median implied upside (12m-complete calls)'],
   [pct(o.ret_12m), 'Median actual 12-month return'],
@@ -435,7 +436,7 @@ function evPts(e) {
     const ch = v.prior_pt && v.prior_pt !== v.pt ? v.pt / v.prior_pt - 1 : null;
     return `<tr><td>${v.date}</td><td style="text-align:left"><span class="dot" style="background:${D.bcol[v.broker] || 'var(--ver)'}"></span>${esc(v.broker)}</td>` +
       `<td>${v.prior_pt && v.prior_pt !== v.pt ? usd(v.prior_pt) + ' → ' : ''}<b>${usd(v.pt)}</b></td>` +
-      `<td class="${ch == null ? '' : ch >= 0 ? 'pos' : 'neg'}">${ch == null ? 'held' : pct(ch)}</td>` +
+      `<td class="${ch == null ? '' : ch >= 0 ? 'pos' : 'neg'}">${ch == null ? (v.prior_pt ? 'held' : 'new') : pct(ch)}</td>` +
       `<td><a class="src" href="${esc(v.pdf_url)}" target="_blank">PDF</a></td></tr>`;
   }).join('') + '</table></div>';
 }
@@ -470,11 +471,13 @@ else {
   const E = D.ev, srcA = it => `<a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
   document.getElementById('evTitle').textContent = E.title;
   document.getElementById('evNote').innerHTML = (E.peak ? `High: <b>${usd(E.peak.price)}</b> on ${E.peak.date}. ` : '') +
-    'Each point paraphrases the linked broker note; the numbers appear in that source. The numbered markers match the circles on the chart above.';
+    'Each point paraphrases the linked broker note; the numbers appear in that source. The numbered markers match the circles on the chart above.' +
+    (E.note ? `<br><i>${esc(E.note)}</i>` : '');
   document.getElementById('evList').innerHTML = E.events.map((e, i) =>
     `<li id="ev${i + 1}"><span class="n">${i + 1}</span><div class="d">${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div><div class="t">${esc(e.title)}</div>` +
     `<ul>${e.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('')}</ul></li>`).join('');
   if (E.before_peak) {
+    if (E.before_peak.title) document.getElementById('bpTitle').textContent = E.before_peak.title;
     document.getElementById('bpNote').textContent = E.before_peak.summary;
     document.getElementById('bpList').innerHTML = E.before_peak.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('');
   } else { ['bpTitle', 'bpNote', 'bpList'].forEach(id => document.getElementById(id).remove()); }
@@ -557,7 +560,7 @@ table('tVer', [
 ], D.ver);
 table('tBro', [
   {h: 'Broker', k: 'group', l: 1}, {h: 'Calls', k: 'calls'}, {h: 'Median implied', k: 'median_implied', f: v => pct(v), c: cls},
-  {h: '12m return', k: 'ret_12m', f: v => pct(v), c: cls}, {h: '12m vs SOX', k: 'xs_sox_12m', f: v => pct(v), c: cls},
+  {h: '12m return', k: 'ret_12m', f: v => pct(v), c: cls}, {h: `12m vs ${D.sector.short}`, k: 'xs_sec_12m', f: v => pct(v), c: cls},
   {h: 'Right direction', k: 'dir_12m', f: pct0}, {h: 'On pace', k: 'pace_12m', f: pct0},
   {h: 'Reached PT', k: 'touched_12m', f: pct0}, {h: 'IC 12m', k: 'ic_12m', f: v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2)},
 ], D.brokers);
@@ -663,7 +666,7 @@ else {
 // ---------- method
 const drop = D.dropped.map(d => `${esc(d.broker)} ${d.date} PT ${usd(d.pt)} vs close ${usd(d.p0)}`).join('; ') || 'none';
 document.getElementById('method').innerHTML = [
-  'Base price is the close <b>before</b> the call date (most notes publish pre-market). Returns are price only; excess return subtracts the PHLX Semiconductor index (^SOX).',
+  `Base price is the close <b>before</b> the call date (most notes publish pre-market). Returns are price only; excess return subtracts the ${esc(D.sector.label)} (${esc(D.sector.sym)}).`,
   '<b>Reached PT</b> = any daily close at or above the target (at or below for targets under the price) within 365 days; only calls with a full year of history count in the rates.',
   'Recent targets are string-matched in the broker PDF (cover box or valuation sentence; OCR for image-only notes). Undated PDFs are dated from the note text or the cover price.',
   `Dropped as data errors (implied upside outside −70%/+200%): ${drop}.`,

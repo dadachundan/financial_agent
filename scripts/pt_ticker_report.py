@@ -51,7 +51,15 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import pt_accuracy as pa  # noqa: E402
 
 HORIZONS = {"3m": 91, "6m": 182, "12m": 365}
-BENCHES = {"S&P 500": "^GSPC", "PHLX Semis (SOX)": "^SOX"}
+# Sector benchmark for excess returns: semis default (AVGO); pass --sector-bench / --sector-label
+# for other industries (e.g. ^XBI or XLV for healthcare names).
+SECTOR = {"sym": "^SOX", "label": "PHLX Semiconductor index", "short": "SOX"}
+BENCHES = {"S&P 500": "^GSPC", "sector": SECTOR["sym"]}
+
+
+def set_sector(sym: str, label: str, short: str | None = None) -> None:
+    SECTOR.update(sym=sym, label=label, short=short or sym.lstrip("^"))
+    BENCHES["sector"] = sym
 # yfinance firm name → name used in the PDF layer / stock_price_target.db
 FIRM_ALIASES = {"JP Morgan": "J.P. Morgan", "Citigroup": "Citi", "B of A Securities": "BofA",
                 "BofA Securities": "BofA", "Bank of America": "BofA"}
@@ -151,12 +159,12 @@ def score(calls: pd.DataFrame, px: pd.Series, benches: dict) -> pd.DataFrame:
         for h, days in HORIZONS.items():
             dh = r.date + pd.Timedelta(days=days)
             if last < dh:
-                row[f"ret_{h}"] = row[f"xs_sox_{h}"] = row[f"xs_spx_{h}"] = np.nan
+                row[f"ret_{h}"] = row[f"xs_sec_{h}"] = row[f"xs_spx_{h}"] = np.nan
                 continue
             ph = pa.close_on_or_before(px, dh)
             ret = ph / p0 - 1
             row[f"ret_{h}"] = ret
-            for lbl, key in (("PHLX Semis (SOX)", "sox"), ("S&P 500", "spx")):
+            for lbl, key in (("sector", "sec"), ("S&P 500", "spx")):
                 b = benches[BENCHES[lbl]]
                 b0, bh = prev_close(b, r.date), pa.close_on_or_before(b, dh)
                 row[f"xs_{key}_{h}"] = ret - (bh / b0 - 1) if b0 and bh else np.nan
@@ -174,7 +182,7 @@ def summarize(s: pd.DataFrame, label: str) -> dict:
         k = s[f"ret_{h}"].notna()
         d[f"n_{h}"] = int(k.sum())
         d[f"ret_{h}"] = s.loc[k, f"ret_{h}"].median()
-        d[f"xs_sox_{h}"] = s.loc[k, f"xs_sox_{h}"].median()
+        d[f"xs_sec_{h}"] = s.loc[k, f"xs_sec_{h}"].median()
         d[f"dir_{h}"] = (np.sign(s.loc[k, f"ret_{h}"]) == np.sign(s.loc[k, "implied"])).mean() if k.any() else np.nan
         d[f"pace_{h}"] = (s.loc[k, f"ret_{h}"] >= s.loc[k, "implied"] * HORIZONS[h] / 365).mean() if k.any() else np.nan
     t = s["touched_12m"].dropna()
@@ -480,6 +488,8 @@ def events_md(ev: dict | None) -> list[str]:
     if pk:
         out.append(f"High: ${pk['price']:,.2f} on {pk['date']}. Each point below paraphrases the cited note; "
                    "the numbers appear in that source.\n")
+    if ev.get("note"):
+        out.append(f"*{ev['note']}*\n")
     for e in ev["events"]:
         head = f"**{e['date']} — {e['title']}**" + (f" ({e['price_note']})" if e.get("price_note") else "")
         out.append(head + "\n")
@@ -487,7 +497,7 @@ def events_md(ev: dict | None) -> list[str]:
         out.append("")
     bp = ev.get("before_peak")
     if bp:
-        out += ["### Were these risks visible before the high?\n", bp["summary"] + "\n",
+        out += [f"### {bp.get('title', 'Were these risks visible before the high?')}\n", bp["summary"] + "\n",
                 *[f"- {it['text']} ({_src_link(it)})" for it in bp["items"]], ""]
     return out
 
@@ -536,16 +546,24 @@ def behaviour_md(fol: dict, abv: dict, tk: str, cons_gap: float) -> list[str]:
     return out
 
 
+def split_note(splits: pd.Series) -> str:
+    """' (pre-July-2024 targets divided by 10 for the 10-for-1 split)' or '' when the stock never split."""
+    if not len(splits):
+        return ""
+    parts = [f"pre-{d:%B-%Y} targets divided by {r:g} for the {r:g}-for-1 split" for d, r in splits.items()]
+    return " (" + "; ".join(parts) + ")"
+
+
 def summary_table(rows: list[dict], label: str) -> str:
     h = (f"| {label} | Calls | Median implied upside | Median 3m / 6m / 12m return | "
-         "Median 12m vs SOX | Right direction at 12m | On pace at 12m | Touched PT within 12m | "
+         f"Median 12m vs {SECTOR['short']} | Right direction at 12m | On pace at 12m | Touched PT within 12m | "
          "IC 12m |\n|---|---:|---:|---|---:|---:|---:|---:|---:|\n")
     lines = []
     for r in rows:
         ic = "–" if math.isnan(r["ic_12m"]) else f"{r['ic_12m']:+.2f}"
         lines.append(f"| {r['group']} | {r['calls']} | {pct(r['median_implied'])} | "
                      f"{pct(r['ret_3m'])} / {pct(r['ret_6m'])} / {pct(r['ret_12m'])} (n={r['n_12m']}) | "
-                     f"{pct(r['xs_sox_12m'])} | {pct(r['dir_12m'], False)} | {pct(r['pace_12m'], False)} | "
+                     f"{pct(r['xs_sec_12m'])} | {pct(r['dir_12m'], False)} | {pct(r['pace_12m'], False)} | "
                      f"{pct(r['touched_12m'], False)} (n={r['n_touch']}) | {ic} |")
     return h + "\n".join(lines) + "\n"
 
@@ -559,9 +577,14 @@ def main() -> int:
     ap.add_argument("--events", type=Path, default=None,
                     help="Optional curated JSON of dated events with broker-PDF citations "
                          "('why the stock moved'); rendered as a timeline section")
+    ap.add_argument("--sector-bench", default="^SOX",
+                    help="Yahoo symbol of the industry benchmark for excess returns (default ^SOX; "
+                         "e.g. ^XBI / XLV for healthcare, XLK for software)")
+    ap.add_argument("--sector-label", default=None, help="Readable name, e.g. 'SPDR S&P Biotech ETF'")
     ap.add_argument("--asof", default=date.today().isoformat())
     ap.add_argument("--out-dir", type=Path, default=ROOT / "reports" / "pt_accuracy")
     a = ap.parse_args()
+    set_sector(a.sector_bench, a.sector_label or ("PHLX Semiconductor index" if a.sector_bench == "^SOX" else a.sector_bench))
     asof = a.asof
     tk, slug = a.ticker.upper(), a.slug
     (a.out_dir / "charts").mkdir(parents=True, exist_ok=True)
@@ -627,6 +650,14 @@ def main() -> int:
                else "Targets were too optimistic")
     recent = sc_ver.copy()
     above_now = (recent["vs_pt_today"] < 0).mean()
+    dr, ic = o12["dir_12m"], o12["ic_12m"]
+    dir_head = ("Direction mostly right, size off." if dr >= 0.5 else "Direction more often wrong than right.")
+    ic_note = ("" if math.isnan(ic) else
+               " — bigger upsides did come with bigger returns" if ic >= 0.3 else
+               " — bigger upsides did not mean bigger returns" if ic < 0.1 else " — a weak link")
+    ver_head = ("Recent PDF-verified targets are still above the price." if above_now >= 0.75 else
+                "The stock is already past most recent PDF-verified targets." if above_now <= 0.25 else
+                "Recent PDF-verified targets are split around the price.")
     md = [f"# {a.name} ({tk}) — Analyst Price Targets vs Actual Price Moves ({asof})\n",
           f"*Generated by `scripts/pt_ticker_report.py` · prices through {last_px} · "
           f"{len(sc)} scored calls from {first_call} · {len(ver)} recent calls re-checked in broker PDFs · "
@@ -636,15 +667,15 @@ def main() -> int:
           f"the median target sat {pct(o12['median_implied'])} above the prior close, while the median "
           f"actual 12-month return was {pct(o12['ret_12m'])} (prices: [Yahoo Finance]({yahoo_hist}); "
           f"targets: [Yahoo analyst history]({yahoo_an})).",
-          f"- **Direction right, size off.** After 12 months the stock had moved the way the target "
+          f"- **{dir_head}** After 12 months the stock had moved the way the target "
           f"implied in {pct(o12['dir_12m'], False)} of those calls and had touched the target within the "
           f"year in {pct(o12['touched_12m'], False)}; the rank correlation between implied upside and the "
-          f"12-month return was {o12['ic_12m']:+.2f}.",
-          f"- **The recent cohort is the exception.** The {len(recent)} PDF-verified calls from "
+          f"12-month return was {o12['ic_12m']:+.2f}{ic_note}.",
+          f"- **{ver_head}** The {len(recent)} PDF-verified calls from "
           f"{recent['date'].min()} to {recent['date'].max()} implied a median {pct(recent['implied'].median())} "
           f"upside; today {tk} is below "
-          f"{'every one' if above_now == 1 else pct(above_now, False)} of those targets, with a median "
-          f"{pct(recent['vs_pt_today'].median())} gap to target (each call links to its broker PDF below).",
+          f"{'every one' if above_now == 1 else pct(above_now, False)} of those targets, with the price a median "
+          f"{pct(recent['vs_pt_today'].median())} vs target (each call links to its broker PDF below).",
           *([f"- **Last cohort with a full year of history ({last_full['period']}):** median implied "
              f"{pct(last_full['median_implied'])} vs median actual 12-month return {pct(last_full['ret_12m'])}; "
              f"{pct(last_full['touched_12m'], False)} of those calls reached the target within the year "
@@ -664,8 +695,8 @@ def main() -> int:
           f"across {int(latest.brokers)} brokers → {pct(latest.consensus_pt / last - 1)} implied upside.\n",
           "## Targets vs price over time\n", f"![PT history](charts/{c1.name})\n",
           "Each dot is one broker target, coloured by broker (grey = brokers outside the "
-          f"{len(bcol)} named in the legend). Circles come from the yfinance history (pre-July-2024 "
-          "targets divided by 10 for the 10-for-1 split); diamonds are targets re-read in the broker's "
+          f"{len(bcol)} named in the legend). Circles come from the yfinance history{split_note(splits)}; "
+          "diamonds are targets re-read in the broker's "
           "PDF. The blue line is the "
           "consensus target; the dashed green line is where the stock actually was 12 months after each "
           "point on the blue line — when green sits below blue, the targets were too high.\n",
@@ -720,20 +751,20 @@ def main() -> int:
                   f"{'' if r.lag_days is None or pd.isna(r.lag_days) else int(r.lag_days)} |")
     md += ["\n## Method & caveats\n",
            "- **Close before the call** is the base price (most notes publish pre-market). Returns are price "
-           "only; targets are price targets. Excess return subtracts the PHLX Semiconductor index (^SOX) "
+           f"only; targets are price targets. Excess return subtracts the {SECTOR['label']} ({SECTOR['sym']}) "
            "over the same window.\n",
            "- **Touched PT** = any daily close at or above the target (at or below for targets under the "
            "price) within 365 days. **On pace** = return ≥ implied upside × days/365.\n",
            "- **Overlapping calls.** Brokers reiterate the same target many times; each reiteration is a "
-           "separate row, so busy periods weigh more. Results are for one stock and one long AI-driven "
-           "bull run — not a general verdict on analyst skill.\n",
+           "separate row, so busy periods weigh more. Results are for one stock over one stretch of "
+           "history — not a general verdict on analyst skill.\n",
            "- **yfinance gaps.** The free history misses some notes and posts others days late (see table "
-           "above); calls before 2016 are sparse.\n",
+           "above); the oldest years are sparse.\n",
            f"- **Dropped as data errors:** {len(DROPPED)} call(s) whose implied upside fell outside "
            f"{pa.UPSIDE_BOUNDS[0]:+.0%} to {pa.UPSIDE_BOUNDS[1]:+.0%} — "
            + ("; ".join(f"{d['broker']} {d['date']} PT ${d['pt']:,.0f} vs close ${d['p0']:,.2f} "
                         f"({d['layer']})" for d in DROPPED) or "none")
-           + ". Typically a pre-split target that yfinance posted after the split date.\n",
+           + (". Typically a pre-split target that yfinance posted after the split date.\n" if len(splits) else ".\n"),
            "- The dashed \"price 12 months later\" line stops a year before today by construction.\n",
            f"- Per-call data: [`{slug}_pt_calls_scored_{asof}.csv`]({slug}_pt_calls_scored_{asof}.csv) · "
            f"verified calls: [`{a.verified.name}`]({a.verified.name}).\n"]
@@ -749,7 +780,7 @@ def main() -> int:
         ticker=tk, name=a.name, asof=asof, px=px, sc=sc, sc_ver=sc_ver, cons=cons, overall12=o12,
         by_year=by_year, brokers=bro, xc=xc, dropped=DROPPED, src_all=src, src_ver=src_ver, kpi=kpi,
         cohorts=coh, revisions=rev, peak=pk, colors=bcol, follow=fol, above=abv, events=events,
-        cons_gap=float(latest.consensus_pt / last - 1)),
+        cons_gap=float(latest.consensus_pt / last - 1), sector=SECTOR),
         encoding="utf-8")
     print(f"HTML: {html_path}")
     pd.set_option("display.width", 220)

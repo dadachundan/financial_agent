@@ -5,8 +5,8 @@
 ## Bottom line
 
 - **Targets were too conservative over the long run.** For the 516 calls with a full year of history, the median target sat +17.3% above the prior close, while the median actual 12-month return was +48.4% (prices: [Yahoo Finance](https://finance.yahoo.com/quote/AVGO/history/); targets: [Yahoo analyst history](https://finance.yahoo.com/quote/AVGO/analysis/)).
-- **Direction right, size off.** After 12 months the stock had moved the way the target implied in 88% of those calls and had touched the target within the year in 90%; the rank correlation between implied upside and the 12-month return was +0.25.
-- **The recent cohort is the exception.** The 45 PDF-verified calls from 2025-08-13 to 2026-11-18 implied a median +30.7% upside; today AVGO is below every one of those targets, with a median -33.9% gap to target (each call links to its broker PDF below).
+- **Direction mostly right, size off.** After 12 months the stock had moved the way the target implied in 88% of those calls and had touched the target within the year in 90%; the rank correlation between implied upside and the 12-month return was +0.25 — a weak link.
+- **Recent PDF-verified targets are still above the price.** The 45 PDF-verified calls from 2025-08-13 to 2026-11-18 implied a median +30.7% upside; today AVGO is below every one of those targets, with the price a median -33.9% vs target (each call links to its broker PDF below).
 - **Last cohort with a full year of history (2025 H2):** median implied +16.8% vs median actual 12-month return +16.9%; 98% of those calls reached the target within the year (n=46).
 - **Revisions since the 12-month high:** AVGO peaked at $481.57 on 2026-06-02 and is -34.1% since; over that stretch brokers raised targets 23 times, cut 9 times and held 8 times (quarterly table below).
 - **Targets follow the price and sit above it.** Target changes line up with the stock's prior 60-day move (rank correlation +0.45) but not its next 90 days (+0.02); 97% of 628 calls set the target above the prior close, with a typical gap of +17.9% (section below).
@@ -200,6 +200,8 @@ Each date links to the broker PDF in the local library; the target and prior tar
 
 High: $481.57 on 2026-06-02. Each point below paraphrases the cited note; the numbers appear in that source.
 
+*Curated by reading each broker PDF (first pages; OCR for image-only notes). Numbers in each item appear in the cited source.*
+
 **2026-06-03 — FQ2 results: guidance below what investors expected** (after-hours $413.21 vs the $479.23 close)
 
 - July-quarter AI sales guided to $16.0B vs consensus $16.3B; gross margin guided down 300bp to 74.0% vs consensus 76.8% as custom-chip mix rises. After hours the stock was at $413.21; Citi held its $500 target and called the pullback a buying opportunity. ([Citi, 2026-06-03](http://xs-macbook-air.local:5001/zsxq/pdf/184155215151152/Citi-Broadcom%20Inc%20%28AVGO.O%29%20Buyers%20of%20Pullback%3B%20Improved%20AI%20Visibility%20into%202028-260603.pdf))
@@ -310,9 +312,9 @@ Of the 45 PDF-verified calls, yfinance carries the same broker and target within
 
 - **Touched PT** = any daily close at or above the target (at or below for targets under the price) within 365 days. **On pace** = return ≥ implied upside × days/365.
 
-- **Overlapping calls.** Brokers reiterate the same target many times; each reiteration is a separate row, so busy periods weigh more. Results are for one stock and one long AI-driven bull run — not a general verdict on analyst skill.
+- **Overlapping calls.** Brokers reiterate the same target many times; each reiteration is a separate row, so busy periods weigh more. Results are for one stock over one stretch of history — not a general verdict on analyst skill.
 
-- **yfinance gaps.** The free history misses some notes and posts others days late (see table above); calls before 2016 are sparse.
+- **yfinance gaps.** The free history misses some notes and posts others days late (see table above); the oldest years are sparse.
 
 - **Dropped as data errors:** 1 call(s) whose implied upside fell outside -70% to +200% — Cantor Fitzgerald 2024-07-16 PT $2,000 vs close $171.42 (yfinance). Typically a pre-split target that yfinance posted after the split date.
 
