@@ -113,7 +113,7 @@ def find_pt(text: str, pt: float) -> str | None:
     n = _num_re(pt)
     pats = [r"(?:US\$|\$|USD\s?|HK\$|NT\$|RMB\s?|¥|€|£)\s?" + n,
             n + r"\s?(?:美元|港元|元|USD)",
-            r"(?:[Pp]rice [Tt]arget|PT|TP|[Tt]arget [Pp]rice|目标价)[^\d\n]{0,25}" + n]
+            r"(?:[Pp]rice [Tt]arget|PT|TP|[Tt]arget [Pp]rice|目标价)[^\d]{0,25}" + n]  # OCR often puts the label and the number on separate lines
     for p in pats:
         m = re.search(p, text)
         if m:

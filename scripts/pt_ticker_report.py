@@ -681,6 +681,29 @@ def summary_table(rows: list[dict], label: str) -> str:
     return h + "\n".join(lines) + "\n"
 
 
+def yahoo_gaps(yfc: pd.DataFrame, ver: pd.DataFrame, min_q: int = 2) -> list[dict]:
+    """Runs of >= min_q quarters with no Yahoo analyst call between the first and last one.
+
+    Yahoo's upgrades_downgrades feed has holes (META: nothing from 2024 Q4 to 2026 Q1); calls
+    in a hole come only from the broker PDFs, so cohort stats there rest on a few notes.
+    """
+    if yfc.empty:
+        return []
+    q = pd.to_datetime(yfc["date"]).dt.to_period("Q")
+    have = set(q)
+    vq = pd.to_datetime(ver["date"]).dt.to_period("Q") if len(ver) else pd.Series(dtype="period[Q-DEC]")
+    out, run = [], []
+    for per in pd.period_range(q.min(), q.max(), freq="Q"):
+        if per in have:
+            if len(run) >= min_q:
+                out.append({"start": str(run[0]), "end": str(run[-1]), "quarters": len(run),
+                            "pdf_calls": int(vq.isin(run).sum())})
+            run = []
+        else:
+            run.append(per)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ticker")
@@ -716,6 +739,7 @@ def main() -> int:
         hold = None
     yfc = load_yf_calls(tk, splits)
     xc = cross_check(ver, yfc)
+    gaps = yahoo_gaps(yfc, ver)
 
     calls = merge_calls(yfc, ver)
     sc = score(calls, px, prices)
@@ -810,6 +834,11 @@ def main() -> int:
           f"- **Consensus vs one year later:** in {pct(beat, False)} of {len(done)} month-ends the price "
           f"12 months later was at or above the then-consensus target (median of each broker's latest target "
           f"over the prior 180 days).",
+          *([f"- **Gap in Yahoo's analyst history:** " + "; ".join(
+               f"no Yahoo calls from {g['start']} to {g['end']} ({g['quarters']} quarters"
+               f"{', ' + str(g['pdf_calls']) + ' broker-PDF calls fill part of it' if g['pdf_calls'] else ''})"
+               for g in gaps) + ". Cohorts and years inside a gap rest on the PDF calls alone, so read them "
+               "as a small sample."] if gaps else []),
           f"- **Today:** {tk} closed at ${last:,.2f} on {last_px}; consensus target ${latest.consensus_pt:,.0f} "
           f"across {int(latest.brokers)} brokers → {pct(latest.consensus_pt / last - 1)} implied upside.\n",
           "## Targets vs price over time\n", f"![PT history](charts/{c1.name})\n",

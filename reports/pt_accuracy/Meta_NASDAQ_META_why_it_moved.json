@@ -1,0 +1,287 @@
+{
+ "ticker": "META",
+ "title": "From the August 2025 high through a range-bound 2026 — what moved the stock",
+ "peak": {
+  "date": "2025-08-12",
+  "price": 786.8
+ },
+ "note": "58 broker targets from 10 brokers are verified against their PDFs; the library has META notes only from July 2025. Every big daily move has a source except 2026-03-31 (+6.7%) and 2026-08-03 (+6.0%), which no note or news item we checked explains. 2026-03-26 and 2026-09-21 are explained by news, not by broker notes.",
+ "events": [
+  {
+   "date": "2025-07-31",
+   "title": "Q2'25: AI lifts the core ads business; stock +11% toward the high",
+   "price_note": "close $692.39 the day before; $786.80 at the 2025-08-12 high",
+   "items": [
+    {
+     "text": "Goldman read the quarter as sustained (and seemingly accelerating) core momentum driven by AI — Instagram video watch time +20% YoY, growing Advantage+ adoption — while management framed the new superintelligence hiring and compute spend inside its expense and capex guidance. Buy, $830 target.",
+     "label": "Goldman Sachs, 2025-07-31",
+     "file_id": "812548858848852",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812548858848852/GS-Meta%E5%85%AC%E5%8F%B8%EF%BC%88Meta%EF%BC%89_25%E5%B9%B4%E7%AC%AC%E4%BA%8C%E5%AD%A3%E5%BA%A6%E5%9B%9E%E9%A1%BE_%E6%8C%81%E7%BB%AD%E7%9A%84%E6%A0%B8%E5%BF%83%E4%B8%9A%E5%8A%A1%E5%AE%9E%E5%8A%9B%E6%8E%A8%E5%8A%A8%E9%95%BF%E6%9C%9F%E5%A2%9E%E9%95%BF%E6%8A%95%E8%B5%84%EF%BC%881%EF%BC%89-%E4%B8%AD%E8%8B%B1%E5%AF%B9%E7%85%A7%E7%89%88.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2025-10-30",
+   "title": "Q3'25: a strong quarter, but 2026 spending guidance sinks the stock 11%",
+   "price_note": "close $749.13 the day before",
+   "items": [
+    {
+     "text": "Core Family of Apps beat, but management raised 2025 expense and capex guidance and said 2026 expense growth would be significantly faster than 2025 — Goldman expected the rising investment cycle to be the overriding theme for the stock. Target cut to $815.",
+     "label": "Goldman Sachs, 2025-10-30",
+     "file_id": "212881221142241",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/212881221142241/Goldman%20Sachs-Meta%20Platforms%20Inc.%20%EF%BC%88META.US%EF%BC%89%20Q3%E2%80%9925%20Review%EF%BC%9A%20Strong%20Family%20of%20Apps%20Operating%20Performance%EF%BC%9B%20Investment%20Commentary%20Overhangs%20the%20Stock-251030.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-01-29",
+   "title": "Q4'25: revenue re-accelerates and the stock jumps 10%",
+   "price_note": "close $667.01 the day before",
+   "items": [
+    {
+     "text": "Revenue of $59.9 billion came in 2.5% above consensus and 1Q revenue guidance of $53.5-$56.5B was ~7% above consensus; 2026 expense guidance of $162-$169B and capex of $115-$135B were both higher than expected.",
+     "label": "Citi, 2026-01-28",
+     "file_id": "812254845242142",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812254845242142/Citi-Meta%20Platforms%20Inc%20%28META.O%29%201st%20Impression-Ad%20Revs%20%2B23%25%20Y-Y%20ex-FX%20on%20Holiday%20Strength%20%26%201Q%20Guidance%20Better%3B%20%E2%80%9926%20CapEx%20%26%20Expenses%20Higher%20Than%20Expected-260128.pdf"
+    },
+    {
+     "text": "JPM said Meta met at least 2 of its 3 tests — a path to 2026 revenue growth in the 20's% and bottom-line guardrails — but left questions on reaching the LLM frontier. Target raised to $825 from $800.",
+     "label": "J.P. Morgan, 2026-01-29",
+     "file_id": "415542254244488",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/415542254244488/J.P.%20Morgan-Meta%20Platforms%20Inc%EF%BC%88META.US%EF%BC%89Major%20AI%20Acceleration%EF%BC%8C%20Revenue%20Acceleration%EF%BC%8C%20and%20Expense%20Acceleration-260129.pdf"
+    },
+    {
+     "text": "UBS called the results a clearing event: with 2026 opex and capex guidance set, EPS revisions should skew to the upside. Target raised to $872 from $830.",
+     "label": "UBS, 2026-01-29",
+     "file_id": "415542518118428",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/415542518118428/UBS-Meta%20Platforms%EF%BC%88META.US%EF%BC%89Stronger%20Signals%20of%20AI%20Benefits%20to%20Emerge%20in%202026-260129.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-03-26",
+   "title": "Jury verdicts on youth harm; the slide to the $525 low",
+   "price_note": "close $593.87 the day before; $524.82 at the 2026-03-27 low",
+   "items": [
+    {
+     "text": "The stock fell about 8% after a Los Angeles jury found Meta negligent ($6 million in damages, 70% assigned to Meta) and a New Mexico jury ordered $375 million in penalties; investors worried about the more than 2,400 similar cases rather than the fines.",
+     "label": "Barchart via Yahoo Finance, 2026-03-26",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/meta-stock-just-had-worst-212139413.html"
+    },
+    {
+     "text": "Days earlier, news reports of a large headcount restructuring, Reality Labs cuts and a delayed model release had unsettled investors; Goldman argued any savings would fund compute rather than change the plan.",
+     "label": "Goldman Sachs, 2026-03-22",
+     "file_id": "585554125282254",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/585554125282254/GS-Meta%20Platforms%20Inc.%20%28META%29%20Framing%20Recent%20News%20Reports%20Against%20Our%20View%20of%20Strategic%20Focus%20Areas-260322.pdf"
+    },
+    {
+     "text": "Morgan Stanley read the reported 20% workforce cut (~16k) as efficiency — 5-10% upside to '27 EBIT — not a sign of a bloated cost base.",
+     "label": "Morgan Stanley, 2026-03-15",
+     "file_id": "184444528445552",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/184444528445552/Morgan%20Stanley-META%EF%BC%9A%20AI%20Efficiency%20Winds%20Starting%20to%20Pick%20Up-260315.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-04-08",
+   "title": "Muse Spark, Meta's first frontier model, beats low expectations",
+   "price_note": "close $574.06 the day before",
+   "items": [
+    {
+     "text": "Bernstein said Muse Spark comfortably surpassed lukewarm investor expectations on model performance, but shipping products that win users is the hard part. Outperform, $900 target.",
+     "label": "Bernstein, 2026-04-08",
+     "file_id": "812244181215242",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812244181215242/Bernstein-Meta%20Platforms%20Inc.%EF%BC%88META.US%EF%BC%89Meta%EF%BC%9A%20Will%20this%20Muse%20Spark%20investor%20belief%20in%20their%20AI%20story%EF%BC%9F-260408.pdf"
+    },
+    {
+     "text": "Morgan Stanley called Muse Spark the first step in re-rating META: benchmarks slightly below the leaders but the gap smaller than feared, with agentic shopping already enabled.",
+     "label": "Morgan Stanley, 2026-04-09",
+     "file_id": "585544818582814",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/585544818582814/Morgan%20Stanley-Meta%20Platforms%20Inc%EF%BC%88META.US%EF%BC%89Meet%20Meta%E2%80%99s%20Muse-260409.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-04-30",
+   "title": "Q1'26: capex raised again; JPM downgrades and the stock drops 9%",
+   "price_note": "close $667.97 the day before",
+   "items": [
+    {
+     "text": "Revenue landed inside the top of the guided range but operating income missed, Q2 guidance was slightly below some investor hopes and 2026 capex went up on rising input costs; Goldman said visibility into the long-term AI strategy was needed for sentiment.",
+     "label": "Goldman Sachs, 2026-04-30",
+     "file_id": "812212242215182",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812212242215182/Goldman%20Sachs-Meta%20Platforms%20Inc.%20%EF%BC%88META.US%EF%BC%89%20Q1%E2%80%9926%20Review%EF%BC%9A%20Core%20Business%20Continues%20to%20Outgrow%20Industry%EF%BC%9B%20Visibility%20Into%20Long~Term%20AI%20Strategy%20Needed%20for%20Investor%20Sentiment-260430.pdf"
+    },
+    {
+     "text": "UBS argued the revenue benefits were still ahead — impressions +19% — but cut its target to $865 from $908 as higher opex and capex lowered 2027E EPS by 5%.",
+     "label": "UBS, 2026-04-30",
+     "file_id": "415515525514288",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/415515525514288/UBS-Meta%20Platforms%EF%BC%88META.US%EF%BC%89Product%20Development%20Benefits%20Still%20Ahead%20of%20Us-260430.pdf"
+    },
+    {
+     "text": "J.P. Morgan downgraded Meta to Neutral and cut its target to $725 from $825.",
+     "label": "Yahoo analyst history",
+     "url": "https://finance.yahoo.com/quote/META/analysis/",
+     "kind": "yahoo"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-01",
+   "title": "Reports Meta may sell spare compute; stock +9%",
+   "price_note": "close $562.85 the day before",
+   "items": [
+    {
+     "text": "Bloomberg reported Meta was planning a cloud business — a Bedrock-like model API and a neocloud-style raw compute offering; Morgan Stanley saw paths to $3+ of EPS from renting out excess capacity.",
+     "label": "Morgan Stanley, 2026-07-01",
+     "file_id": "412424458858248",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/412424458858248/Morgan%20Stanley-Meta%20Platforms%20Inc%20-%20North%20America%205%20Takes%20On%20The%20Neocloud%20vs%20Hyperscaler%20Opportunities-260701.pdf"
+    },
+    {
+     "text": "Deutsche Bank said selling compute could turn the capex debate into revenue optionality, sizing $9-$30bn of FY27 revenue upside.",
+     "label": "Deutsche Bank, 2026-07-01",
+     "file_id": "214545515812141",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/214545515812141/Deutsche%20Bank-Meta%EF%BC%88META.US%EF%BC%89A%20Silver~Lining-260701.pdf"
+    },
+    {
+     "text": "UBS noted Zuckerberg had floated the idea before and said it eases fears that 2027 EPS stays flat versus 2026 ($32.67 / $32.98 modelled).",
+     "label": "UBS, 2026-07-01",
+     "file_id": "584242251151554",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/584242251151554/UBS-Meta%20Platforms%20Does%20Excess%20Capacity%20Sale%20Reduce%20EPS%20Compression%20Risk--260701.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-30",
+   "title": "Q2'26: little new on AI monetization, 2027 capex estimates jump; stock −8%",
+   "price_note": "close $585.15 the day before",
+   "items": [
+    {
+     "text": "Shares fell ~7.5% after hours as visibility into monetizing AI beyond ads stayed limited; JPM raised its 2027 capex estimate to $243B (+70% Y/Y), stayed Neutral and set a $640 target.",
+     "label": "J.P. Morgan, 2026-07-30",
+     "file_id": "412415284412488",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/412415284412488/%E6%91%A9%E6%A0%B9%E5%A4%A7%E9%80%9A-Meta%E5%B9%B3%E5%8F%B0%E5%85%AC%E5%8F%B8%EF%BC%88META.US%EF%BC%89%EF%BC%9A%E5%B9%BF%E5%91%8A%E4%B8%9A%E5%8A%A1%E6%8C%81%E7%BB%AD%E5%BC%BA%E5%8A%B2%EF%BC%8C%E4%BD%86%E6%96%B0%E5%9E%8BAI%E8%B4%A7%E5%B8%81%E5%8C%96%E5%BD%A2%E5%BC%8F%E5%8F%AF%E8%A7%81%E5%BA%A6%E6%9C%89%E9%99%90%EF%BC%9B%E5%A4%A7%E5%B9%85%E4%B8%8A%E8%B0%832027%E5%B9%B4%E8%B5%84%E6%9C%AC%E5%BC%80%E6%94%AF%EF%BC%8C2028%E5%B9%B4%E5%85%B7%E5%A4%87%E6%9B%B4%E5%A4%9A%E5%8F%AF%E9%80%89%E6%80%A7%EF%BC%9B%E7%BB%B4%E6%8C%81%E4%B8%AD%E6%80%A7%E8%AF%84%E7%BA%A7%EF%BC%8C%E7%9B%AE%E6%A0%87%E4%BB%B7640%E7%BE%8E%E5%85%83.pdf"
+    },
+    {
+     "text": "Goldman raised cumulative 2027-28 capex estimates by ~14% because management gave no long-term capital framework; target cut to $725.",
+     "label": "Goldman Sachs, 2026-07-30",
+     "file_id": "814512485518222",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814512485518222/Goldman%20Sachs-Meta%20Platforms%20Inc.%20%28META%29%20Q2%E2%80%9926%20Review-Core%20Business%20Provides%20Evidence%20of%20Near-Term%20ROIC%20but%20Lack%20of%20Visibility%20into%20Long-Term%20Compute%20Spend%20Persists-270730.pdf"
+    },
+    {
+     "text": "Revenue grew 28% y/y to $60.8bn, above guidance, but Deutsche Bank raised capex estimates and lowered its target to $750 from $800.",
+     "label": "Deutsche Bank, 2026-07-30",
+     "file_id": "214512412241121",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/214512412241121/Deutsche%20Bank-Meta%EF%BC%88META.US%EF%BC%89Core%20Strength%20Funds%20the%20AI%20Build-260730.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-08-26",
+   "title": "Youth-safety lawsuit settled",
+   "price_note": "close $569.60 the day before",
+   "items": [
+    {
+     "text": "The stock was down (13)% YTD against SPX +12% on capex debates and youth lawsuits (plaintiffs had sought $1.4 trillion); Goldman said the settlement — including a two-hour daily time limit for underage users — should reduce the overhang.",
+     "label": "Goldman Sachs, 2026-08-26",
+     "file_id": "814885454888182",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814885454888182/Goldman%20Sachs-Meta%20Platforms%20Inc.%20%EF%BC%88META.US%EF%BC%89%20Social%20Media%20Lawsuit%20Overhang%20Reduced%20With%20Settlement%EF%BC%9B%20Compelling%20Risk%20Reward%20with%20Focused%20on%20Increased%20AI%20Clarity%20in%20Coming%20Months-260826.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-09",
+   "title": "The Muse AI agent launches; JPM upgrades",
+   "price_note": "close $613.00 the day before",
+   "items": [
+    {
+     "text": "JPM upgraded to Overweight and raised its target to $820 from $640: the Muse AI agent reached #3 in the US app store on its second day and Muse Spark 1.3 is competitive with Claude and GPT models.",
+     "label": "J.P. Morgan, 2026-09-10",
+     "file_id": "584114118254814",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/584114118254814/JPM-Meta%20Platforms%20Inc%20The%20Models%20and%20Agents%20are%20Here%3B%20Upgrading%20to%20Overweight%2C%20%24820%20PT-260910.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-21",
+   "title": "Muse tops the app store; stock +11% in a day, peak before Connect",
+   "price_note": "close $665.23 the day before; $777.59 on 2026-09-24",
+   "items": [
+    {
+     "text": "Muse climbed to the top of the app store charts, ousting ChatGPT; analyst upgrades and the upbeat news pushed the stock up 11% in a single day.",
+     "label": "Motley Fool, 2026-09-24",
+     "url": "https://www.fool.com/investing/2026/09/24/news-about-muse-drove-1-day-11-jump-in-meta-stock/",
+     "kind": "news"
+    },
+    {
+     "text": "At Connect, Citi counted ~3.1 million U.S. Muse downloads in the first 15 days and DAUs approaching ~725K; it reiterated Buy and an $800 target.",
+     "label": "Citi, 2026-09-24",
+     "file_id": "412851888545548",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/412851888545548/Citi-Meta%20Platforms%20Inc%20%28META.O%29%20Meta%20Connect%20%E2%80%9826-Muse%20at%20the%20Center%20of%20Meta%E2%80%99s%20AI%20Vision%3B%20Meta%E2%80%99s%20Product%20Roadmap%20Accelerates-260924.pdf"
+    },
+    {
+     "text": "Goldman kept a $725 target with the stock at $744.10 — a 2.6% downside — even as it called Connect an important proof point for the agentic AI vision.",
+     "label": "Goldman Sachs, 2026-09-24",
+     "file_id": "814824124124522",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814824124124522/Goldman%20Sachs-Meta%20Platforms%20Inc.%20%EF%BC%88META.US%EF%BC%89%20Connect%202026%EF%BC%9A%20Muse%20Takes%20Center%20Stage%20as%20Meta%20Articulates%20a%20Vision%20Centered%20Around%20Agentic%20AI%EF%BC%8C%20Hardware%20%26%20Personal%20Intelligence-260924.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-22",
+   "title": "Q3'26: a beat and target raises, but no 2027 spending guide; stock −7%",
+   "price_note": "close $697.52 the day before",
+   "items": [
+    {
+     "text": "Revenue +26% Y/Y and a 4Q outlook of $73B-$76B; Muse had 10M sign-ups in the US & Canada. The pushback: Meta would not comment on 2027 expenses or capex. Target raised to $940 from $920.",
+     "label": "J.P. Morgan, 2026-10-22",
+     "file_id": "584181115822154",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/584181115822154/J.P.%20Morgan-Meta%20Platforms%20Inc%EF%BC%88META.US%EF%BC%89Muse%20Agent%20%26%20Enterprise%20Paths%20Taking%20Shape%EF%BC%9B%20Reiterate%20Overweight%20%26%20%24940%20PT-261022.pdf"
+    },
+    {
+     "text": "Goldman raised its target to $885, citing ~10mm Muse downloads in UCAN and stronger core advertising, with investment set to stay elevated to scale Muse.",
+     "label": "Goldman Sachs, 2026-10-22",
+     "file_id": "181585211485112",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181585211485112/Goldman%20Sachs-Meta%20Platforms%20Inc.%20%EF%BC%88META.US%EF%BC%89%20Q3%E2%80%9926%20Review%EF%BC%9A%20Core%20Advertising%20Momentum%20Builds%20%EF%BC%88At%20Scale%EF%BC%89%EF%BC%9B%20Focus%20Remains%20on%20Investing%20Behind%20AI%20Opportunity%20Set%20after%20Initial%20Muse%20Success-261022.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-26",
+   "title": "A ~$95bn equity-financing plan",
+   "price_note": "close $642.62 the day before",
+   "items": [
+    {
+     "text": "Meta announced ~$35bn of immediate offerings (~$22.5bn of common stock plus ~$12.5b of mandatory convertible preferred) and a ~$60bn at-the-market program; Nvidia, AMD and Broadcom indicated interest in up to ~$5bn of the stock.",
+     "label": "Goldman Sachs, 2026-10-26",
+     "file_id": "412818154128148",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/412818154128148/Goldman%20Sachs-Meta%20Platforms%20Inc.%20%EF%BC%88META.US%EF%BC%89%20Equity%20Offering%20Announced%EF%BC%9B%20Recent%20Earnings%20Highlighted%20Early%20Muse%20Success%EF%BC%8C%20Core%20Business%20Momentum%20%26%20Intent%20to%20Remain%20Focused%20on%20Scaling%20Investments-261026.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "title": "Spending estimates cut targets, but the share sale is put on hold; stock +7%",
+   "price_note": "close $560.84 the day before (the November low)",
+   "items": [
+    {
+     "text": "Morgan Stanley raised '27 opex to ~$227bn on more cloud spend (Meta's contractual commitments rose $105bn in 3Q), lowered '27/'28 EPS by 13%/11% and cut its target to $720 from $820.",
+     "label": "Morgan Stanley, 2026-11-23",
+     "file_id": "412584854524818",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/412584854524818/Morgan%20Stanley-Meta%20Platforms%20Inc%20Raising%20%2727%20Opex%20on%20Cloud%20Spend%2C%20Stay%20OW%20and%203%20Catalysts%20Ahead-261123.pdf"
+    },
+    {
+     "text": "Meta agreed not to issue Class C shares while the shareholder litigation is pending (trial set for April 19, 2027), so the at-the-market program will not launch until after the stock dividend is paid.",
+     "label": "Meta 8-K, 2026-11-23",
+     "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026075541/meta-20261118.htm"
+    },
+    {
+     "text": "JPM said the shares were back at pre-Muse levels, weighed down by 2027 spending worries, a $97.5B equity plan plus ~$25B of debt and the Class C plan; it cut its target to $775 from $940 but kept Overweight.",
+     "label": "J.P. Morgan, 2026-11-24",
+     "file_id": "181452184428412",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181452184428412/J.P.%20Morgan-Meta%20Platforms%20Inc%EF%BC%88ETA.US%EF%BC%89Meta%20Shares%20Pricing%20In%20AI%20Costs%EF%BC%8C%20But%20Not%20Much%20AI%20Product%20Benefit%EF%BC%9B%20Reiterate%20Overweight%20w%20%24775%20PT-261124.pdf"
+    }
+   ]
+  }
+ ]
+}
