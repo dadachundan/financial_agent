@@ -100,3 +100,10 @@ def test_revisions_and_since_peak_count_raises_and_cuts():
     assert any(r["largest_cut"] == "C $150→$120" for r in rev)
     pk = tr.since_peak(sc, px)
     assert (pk["raises"], pk["cuts"], pk["unchanged"]) == (1, 1, 1) and pk["drawdown"] < 0
+
+
+def test_broker_colors_pdf_brokers_first_then_busiest():
+    sc = pd.DataFrame({"broker": ["X"] * 5 + ["Y"] * 3 + ["A"] * 1 + ["Z"] * 2})
+    ver = pd.DataFrame({"broker": ["A"]})
+    c = tr.broker_colors(sc, ver, n=3)
+    assert list(c) == ["A", "X", "Y"] and len(set(c.values())) == 3

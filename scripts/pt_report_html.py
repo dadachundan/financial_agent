@@ -38,7 +38,7 @@ def _records(df: pd.DataFrame, cols) -> list[dict]:
 
 
 def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, brokers, xc,
-               dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None) -> str:
+               dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None, colors=None) -> str:
     first = max(px.index.min(), cons["month"].min())
     p = px.loc[first:]
     payload = {
@@ -63,6 +63,7 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "coh": [{k: _clean(v) for k, v in r.items()} for r in cohorts],
         "rev": [{k: _clean(v) for k, v in r.items()} for r in revisions],
         "peak": {k: _clean(v) for k, v in (peak or {}).items()},
+        "bcol": dict(colors or {}),
     }
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(f"{name} Targets vs Price")
@@ -111,6 +112,8 @@ th:hover{color:var(--ink)}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media (max-width:860px){.grid2{grid-template-columns:1fr}.chart{height:440px}}
+.hleg{display:none}
+@media (max-width:600px){.hleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:0 0 6px}.hleg span{cursor:pointer;white-space:nowrap}.hleg span.off{opacity:.35}.hleg i{font-style:normal;margin-right:4px}}
 ul.m{color:var(--muted);font-size:13.5px;padding-left:18px;margin:6px 0 10px}
 ul.m li{margin:4px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;color:var(--muted);margin:4px 0 10px}
@@ -130,7 +133,8 @@ ul.m li{margin:4px 0}
 <section>
 <h2>Targets vs the actual share price</h2>
 <div class="ctrls"><span>Range <button data-y="1">1Y</button><button data-y="3">3Y</button><button data-y="5">5Y</button><button data-y="0" class="on">All</button></span><span>Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span></div>
-<p class="note">Grey dots: every broker target in the Yahoo analyst history (pre-split targets divided by the split ratio). Orange: targets re-read in the broker PDF. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
+<p class="note">Each dot is one broker target, <b>coloured by broker</b> (grey = other brokers). <b>Circles</b> come from the Yahoo analyst history (pre-split targets divided by the split ratio); <b>diamonds</b> were re-read in the broker PDF. Click a broker in the legend to hide it, double-click to show only that broker. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
+<div id="hLeg" class="hleg"></div>
 <div id="cHist" class="chart"></div>
 </section>
 
@@ -241,20 +245,48 @@ document.getElementById('kpis').innerHTML = tiles.map(([v, l]) => `<div class="k
 const yfc = D.calls.filter(c => c.layer === 'yfinance'), vc = D.calls.filter(c => c.layer !== 'yfinance');
 const callText = c => `${c.broker}<br>${c.date} · ${c.rating ?? ''}<br>PT ${usd(c.pt)} (implied ${pct(c.implied)})` +
   (c.ret_12m != null ? `<br>12m later: ${pct(c.ret_12m)}` : '');
+// Colour = broker (grey = other brokers); shape = source (circle Yahoo history, diamond broker PDF).
+const OTHER = 'Other brokers', bOf = c => c.broker in D.bcol ? c.broker : OTHER;
+const bColor = b => D.bcol[b] || css('--pt');
 const hist = [
   {x: D.price.d, y: D.price.c, name: `${D.ticker} close`, type: 'scattergl', mode: 'lines', line: {color: css('--price'), width: 1.3}, hovertemplate: '%{x}<br>$%{y:,.2f}<extra></extra>'},
-  {x: yfc.map(c => c.date), y: yfc.map(c => c.pt), name: 'Broker target (Yahoo history)', type: 'scattergl', mode: 'markers', marker: {size: 5, color: css('--pt'), opacity: .75}, text: yfc.map(callText), hovertemplate: '%{text}<extra></extra>'},
-  {x: vc.map(c => c.date), y: vc.map(c => c.pt), name: 'Broker target (verified in PDF)', type: 'scatter', mode: 'markers', marker: {size: 8, color: css('--ver'), line: {width: .5, color: css('--panel')}}, text: vc.map(callText), hovertemplate: '%{text}<extra></extra>'},
   {x: D.cons.d, y: D.cons.pt, name: 'Consensus target', type: 'scatter', mode: 'lines', line: {color: css('--cons'), width: 2.2, shape: 'hv'}, customdata: D.cons.n, hovertemplate: '%{x}<br>Consensus $%{y:,.0f} (%{customdata} brokers)<extra></extra>'},
   {x: D.cons.d, y: D.cons.fwd, name: 'Actual price 12 months later', type: 'scatter', mode: 'lines', line: {color: css('--fwd'), width: 1.6, dash: 'dash'}, hovertemplate: 'Target set %{x}<br>Price a year later $%{y:,.2f}<extra></extra>', connectgaps: false},
+  // Shape key (legend only).
+  {x: [null], y: [null], name: 'Yahoo history', type: 'scatter', mode: 'markers', marker: {symbol: 'circle', size: 7, color: css('--muted')}, hoverinfo: 'skip', legendgroup: '_key_y'},
+  {x: [null], y: [null], name: 'Verified in broker PDF', type: 'scatter', mode: 'markers', marker: {symbol: 'diamond', size: 9, color: css('--muted')}, hoverinfo: 'skip', legendgroup: '_key_v'},
 ];
+[OTHER, ...Object.keys(D.bcol)].forEach(b => {
+  const y = yfc.filter(c => bOf(c) === b), v = vc.filter(c => bOf(c) === b), col = bColor(b === OTHER ? null : b);
+  // Plotly drops legend entries of empty traces, so a PDF-only broker gets its entry from the diamond trace.
+  if (y.length) hist.push({x: y.map(c => c.date), y: y.map(c => c.pt), name: b, legendgroup: b, type: 'scattergl', mode: 'markers',
+    marker: {symbol: 'circle', size: b === OTHER ? 5 : 6, color: col, opacity: b === OTHER ? .55 : .85},
+    text: y.map(callText), hovertemplate: '%{text}<extra>Yahoo</extra>'});
+  if (v.length) hist.push({x: v.map(c => c.date), y: v.map(c => c.pt), name: b, legendgroup: b, showlegend: !y.length, type: 'scatter', mode: 'markers',
+    marker: {symbol: 'diamond', size: 10, color: col, line: {width: 1, color: css('--panel')}},
+    text: v.map(callText), hovertemplate: '%{text}<extra>PDF</extra>'});
+});
 const histLayout = baseLayout(wrap(D.src_all, fitW('cHist')), {
   yaxis: {type: 'log', title: 'US$', gridcolor: css('--grid'), zeroline: false, tickmode: 'array',
           tickvals: LOG_TICKS, ticktext: LOG_TICKS.map(v => '$' + v)},
   xaxis: {gridcolor: css('--grid'), range: [D.price.d[0], D.price.d[D.price.d.length-1]]},
   legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}},
+  // Phones: the long broker legend would squeeze the plot, so an HTML legend (#hLeg) replaces it.
+  showlegend: document.getElementById('cHist').clientWidth >= 600,
 });
 Plotly.newPlot('cHist', hist, histLayout, cfg);
+if (!histLayout.showlegend) {
+  const items = hist.map((t, i) => [t, i]).filter(([t]) => t.showlegend !== false), leg = document.getElementById('hLeg');
+  leg.innerHTML = items.map(([t], j) => {
+    const c = t.mode === 'lines' ? t.line.color : t.marker.color, sym = t.mode === 'lines' ? (t.line.dash ? '- -' : '—') : (t.marker.symbol === 'diamond' ? '◆' : '●');
+    return `<span data-j="${j}"><i style="color:${c}">${sym}</i>${esc(t.name)}</span>`;
+  }).join('');
+  leg.querySelectorAll('span').forEach(el => el.onclick = () => {
+    const t = items[+el.dataset.j][0], idx = hist.map((u, i) => [u, i]).filter(([u]) => t.legendgroup ? u.legendgroup === t.legendgroup : u === t).map(([, i]) => i);
+    const off = !el.classList.toggle('off');
+    Plotly.restyle('cHist', {visible: off ? true : 'legendonly'}, idx);
+  });
+}
 let scale = 'log', win = [D.price.d[0], D.price.d[D.price.d.length-1]];
 function yFit() {
   const inW = d => d >= win[0] && d <= win[1], v = [];
@@ -290,9 +322,10 @@ const pi = D.price.d.findIndex(d => d >= vStart);
 const verTr = [{x: D.price.d.slice(pi), y: D.price.c.slice(pi), name: `${D.ticker} close`, mode: 'lines', line: {color: css('--price'), width: 1.5}, hovertemplate: '%{x}<br>$%{y:,.2f}<extra></extra>'}];
 [...new Set(D.ver.map(v => v.broker))].forEach((b, i) => {
   const g = D.ver.filter(v => v.broker === b);
+  const col = D.bcol[b] || pal[i % pal.length];
   verTr.push({x: [...g.map(v => v.date), lastD], y: [...g.map(v => v.pt), g[g.length-1].pt], name: `${b} (${usd(g[g.length-1].pt)})`,
-    mode: 'lines+markers', line: {shape: 'hv', color: pal[i % pal.length], width: 1.6},
-    marker: {size: [...g.map(() => 8), 0], color: pal[i % pal.length]},
+    mode: 'lines+markers', line: {shape: 'hv', color: col, width: 1.6},
+    marker: {symbol: 'diamond', size: [...g.map(() => 9), 0], color: col},
     customdata: [...g.map(v => v.pdf_url), null],
     text: [...g.map(v => `${b} · ${v.date}<br>PT ${usd(v.pt)}${v.prior_pt && v.prior_pt !== v.pt ? ' (from ' + usd(v.prior_pt) + ')' : ''}<br>Close before: ${usd(v.p0)} · implied ${pct(v.implied)}<br>Today vs PT: ${pct(v.vs_pt_today)}<br><i>click to open PDF</i>`), ''],
     hovertemplate: '%{text}<extra></extra>'});

@@ -16,7 +16,7 @@
 
 ![PT history](charts/Broadcom_NASDAQ_AVGO_pt_history_2026-12-04.png)
 
-Grey dots are every target in the yfinance history (pre-July-2024 targets divided by 10 for the 10-for-1 split); orange dots are targets re-read in the broker's PDF. The blue line is the consensus target; the dashed green line is where the stock actually was 12 months after each point on the blue line — when green sits below blue, the targets were too high.
+Each dot is one broker target, coloured by broker (grey = brokers outside the 9 named in the legend). Circles come from the yfinance history (pre-July-2024 targets divided by 10 for the 10-for-1 split); diamonds are targets re-read in the broker's PDF. The blue line is the consensus target; the dashed green line is where the stock actually was 12 months after each point on the blue line — when green sits below blue, the targets were too high.
 
 ## Recent cohorts and target revisions
 

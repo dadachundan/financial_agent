@@ -282,8 +282,25 @@ def footer(fig, text):
              fontsize=7, color="#555", va="bottom")
 
 
-def chart_history(px, sc, cons, ticker, name, src, out):
+# Broker colours avoid the blue (consensus) and green (price 12 months later) used by the lines.
+BROKER_PALETTE = ["#f97316", "#dc2626", "#a855f7", "#06b6d4", "#eab308", "#ec4899", "#84cc16",
+                  "#a16207", "#6366f1"]
+OTHER_BROKER_COLOR = "#9ca3af"
+
+
+def broker_colors(sc: pd.DataFrame, ver: pd.DataFrame, n: int = len(BROKER_PALETTE)) -> dict:
+    """One colour per broker: every PDF-verified broker first, then the busiest Yahoo brokers.
+    Brokers beyond the palette are grouped as 'Other brokers' (grey)."""
+    counts = sc["broker"].value_counts()
+    pdf = sorted(set(ver["broker"]), key=lambda b: (-counts.get(b, 0), b))
+    rest = [b for b in counts.index if b not in pdf]
+    return {b: BROKER_PALETTE[i] for i, b in enumerate((pdf + rest)[:n])}
+
+
+def chart_history(px, sc, cons, ticker, name, src, out, colors=None):
     plt = _plt()
+    from matplotlib.lines import Line2D
+    colors = colors or {}
     # x-axis starts where price, calls AND the consensus line all exist (intersection).
     # Intentional exception: it runs to today although the "price 12 months later" line
     # necessarily stops a year earlier — the latest targets are the point of the chart.
@@ -292,12 +309,12 @@ def chart_history(px, sc, cons, ticker, name, src, out):
     sc = sc[pd.to_datetime(sc["date"]) >= first]
     fig, ax = plt.subplots(figsize=(12, 5.6))
     ax.plot(pxw.index, pxw.values, color="#111827", lw=1.2, label=f"{ticker} close (split-adjusted)")
-    yf_ = sc[sc.layer == "yfinance"]
-    ax.scatter(pd.to_datetime(yf_["date"]), yf_["pt"], s=9, color="#9ca3af", alpha=0.6,
-               label="Broker PT (yfinance history)", zorder=2)
-    v = sc[sc.layer == "PDF-verified"]
-    ax.scatter(pd.to_datetime(v["date"]), v["pt"], s=22, color="#d97706", edgecolor="white", lw=0.4,
-               label="Broker PT (verified in PDF)", zorder=3)
+    # Colour = broker (grey = other brokers); shape = source (circle Yahoo, diamond broker PDF).
+    col = sc["broker"].map(colors).fillna(OTHER_BROKER_COLOR)
+    for layer, mk, size, alpha, z in (("yfinance", "o", 10, 0.65, 2), ("PDF-verified", "D", 26, 0.95, 3)):
+        m = sc["layer"] == layer
+        ax.scatter(pd.to_datetime(sc.loc[m, "date"]), sc.loc[m, "pt"], s=size, marker=mk, c=col[m],
+                   alpha=alpha, edgecolor="white" if mk == "D" else "none", lw=0.5, zorder=z)
     ax.plot(cons["month"], cons["consensus_pt"], color="#2563eb", lw=1.6,
             label="Consensus PT (median of each broker's latest, trailing 180d)")
     shifted = cons.dropna(subset=["price_12m_later"])
@@ -306,7 +323,14 @@ def chart_history(px, sc, cons, ticker, name, src, out):
     ax.set_yscale("log")
     ax.set_xlim(first, px.index.max())
     ax.set_ylabel("US$ (log scale)")
-    ax.legend(fontsize=8, loc="upper left")
+    keys = [Line2D([], [], ls="", marker="o", ms=4, color="#6b7280", label="Broker PT, Yahoo history"),
+            Line2D([], [], ls="", marker="D", ms=5, color="#6b7280", label="Broker PT, verified in broker PDF")]
+    h, _ = ax.get_legend_handles_labels()
+    leg = ax.legend(handles=h + keys, fontsize=8, loc="upper left")
+    ax.add_artist(leg)
+    bro = [Line2D([], [], ls="", marker="o", ms=5, color=c, label=b) for b, c in colors.items()]
+    bro.append(Line2D([], [], ls="", marker="o", ms=5, color=OTHER_BROKER_COLOR, label="Other brokers"))
+    ax.legend(handles=bro, fontsize=7, loc="lower right", ncol=2, title="Broker", title_fontsize=7)
     ax.set_title(f"{name} ({ticker}): analyst price targets vs the actual share price", fontsize=12)
     ax.grid(alpha=0.25)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
@@ -336,8 +360,9 @@ def chart_scatter(sc, ticker, src, out):
     plt.close(fig)
 
 
-def chart_verified(px, v, ticker, src, out):
+def chart_verified(px, v, ticker, src, out, colors=None):
     plt = _plt()
+    colors = colors or {}
     start = pd.Timestamp(v["date"].min()) - pd.Timedelta(days=20)
     pxw = px.loc[start:]
     fig, ax = plt.subplots(figsize=(12, 5.4))
@@ -345,9 +370,10 @@ def chart_verified(px, v, ticker, src, out):
     pal = ["#2563eb", "#d97706", "#059669", "#dc2626", "#7c3aed", "#0891b2", "#db2777"]
     for i, (b, g) in enumerate(v.sort_values("date").groupby("broker", sort=False)):
         d = pd.to_datetime(g["date"])
+        c = colors.get(b, pal[i % len(pal)])
         ax.step(list(d) + [px.index.max()], list(g["pt"]) + [g["pt"].iloc[-1]], where="post",
-                color=pal[i % len(pal)], lw=1.4, label=f"{b} (latest ${g['pt'].iloc[-1]:g})")
-        ax.scatter(d, g["pt"], color=pal[i % len(pal)], s=16, zorder=3)
+                color=c, lw=1.4, label=f"{b} (latest ${g['pt'].iloc[-1]:g})")
+        ax.scatter(d, g["pt"], color=c, s=22, marker="D", zorder=3)
     ax.set_xlim(start, px.index.max())
     ax.set_ylabel("US$")
     ax.grid(alpha=0.25)
@@ -418,12 +444,13 @@ def main() -> int:
     c1 = a.out_dir / "charts" / f"{slug}_pt_history_{asof}.png"
     c2 = a.out_dir / "charts" / f"{slug}_implied_vs_realized_{asof}.png"
     c3 = a.out_dir / "charts" / f"{slug}_verified_pts_{asof}.png"
-    chart_history(px, sc, cons, tk, a.name, src, c1)
+    bcol = broker_colors(sc, ver)
+    chart_history(px, sc, cons, tk, a.name, src, c1, bcol)
     chart_scatter(sc, tk, src, c2)
     v0 = (ver["date"].min() - pd.Timedelta(days=20)).date()
     src_ver = (f"Source: broker PDFs in the zsxq library, PT string-matched on the cover/valuation page "
                f"({ver['date'].min().date()}–{ver['date'].max().date()}); prices: Yahoo Finance, {v0}–{last_px}")
-    chart_verified(px, sc_ver, tk, src_ver, c3)
+    chart_verified(px, sc_ver, tk, src_ver, c3, bcol)
 
     # ----- tables
     sc["year"] = pd.to_datetime(sc["date"]).dt.year
@@ -484,8 +511,10 @@ def main() -> int:
           f"- **Today:** {tk} closed at ${last:,.2f} on {last_px}; consensus target ${latest.consensus_pt:,.0f} "
           f"across {int(latest.brokers)} brokers → {pct(latest.consensus_pt / last - 1)} implied upside.\n",
           "## Targets vs price over time\n", f"![PT history](charts/{c1.name})\n",
-          "Grey dots are every target in the yfinance history (pre-July-2024 targets divided by 10 for the "
-          "10-for-1 split); orange dots are targets re-read in the broker's PDF. The blue line is the "
+          "Each dot is one broker target, coloured by broker (grey = brokers outside the "
+          f"{len(bcol)} named in the legend). Circles come from the yfinance history (pre-July-2024 "
+          "targets divided by 10 for the 10-for-1 split); diamonds are targets re-read in the broker's "
+          "PDF. The blue line is the "
           "consensus target; the dashed green line is where the stock actually was 12 months after each "
           "point on the blue line — when green sits below blue, the targets were too high.\n",
           "## Recent cohorts and target revisions\n",
@@ -565,7 +594,7 @@ def main() -> int:
     html_path.write_text(build_html(
         ticker=tk, name=a.name, asof=asof, px=px, sc=sc, sc_ver=sc_ver, cons=cons, overall12=o12,
         by_year=by_year, brokers=bro, xc=xc, dropped=DROPPED, src_all=src, src_ver=src_ver, kpi=kpi,
-        cohorts=coh, revisions=rev, peak=pk),
+        cohorts=coh, revisions=rev, peak=pk, colors=bcol),
         encoding="utf-8")
     print(f"HTML: {html_path}")
     pd.set_option("display.width", 220)
