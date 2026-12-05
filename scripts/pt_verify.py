@@ -30,8 +30,11 @@ Subcommands::
 
   check-events EVENTS.json
          For every event bullet (and every cell of the optional "framing"
-         table) that cites a file_id: each number in the text appears in
-         that PDF. Exit 1 on any miss.
+         table): each number in the text appears in its cited source —
+         the zsxq PDF (file_id), the web page (url: 8-K, transcript, news;
+         must return HTTP 200), or, for Yahoo-history items, a target /
+         prior target in Yahoo's analyst history from 3 days before to 10
+         days after the event date. Exit 1 on any miss.
 
   trace  VERIFIED.json --term LABEL=REGEX [--term ...] [--broker NAME]
          How one broker's notes treated each concern over time: for every
@@ -51,6 +54,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 import db_paths  # noqa: E402
 
 _TEXT_CACHE: dict[int, str] = {}
@@ -181,32 +185,73 @@ def cmd_check(a) -> int:
     return 1 if bad else 0
 
 
+_YF: dict[str, object] = {}
+
+
+def yahoo_pts(ticker: str, date: str, before: int = 3, after: int = 10) -> set[float]:
+    """Split-adjusted target and prior target values in Yahoo's analyst history near ``date``."""
+    import pandas as pd
+    if ticker not in _YF:
+        import yfinance as yf
+        from pt_ticker_report import load_yf_calls
+        spl = yf.Ticker(ticker).splits
+        spl.index = spl.index.tz_localize(None)
+        _YF[ticker] = load_yf_calls(ticker, spl[spl > 0])
+    d, t = _YF[ticker], pd.Timestamp(date)
+    w = d[(d["date"] >= t - pd.Timedelta(days=before)) & (d["date"] <= t + pd.Timedelta(days=after))]
+    return {round(float(x), 2) for x in pd.concat([w["pt"], w["prior_pt"]]).dropna()}
+
+
+def source_text(src: dict) -> tuple[str, str]:
+    """(text, problem) for one cited source: zsxq PDF (text + cached OCR) or a web page."""
+    if src.get("file_id"):
+        return pdf_text(src["file_id"]), ""
+    from pt_context import web_text
+    st, txt = web_text(src["url"])
+    return (txt, "") if st == 200 else ("", f"HTTP {st or 'error'} — dead or blocked, cite another source")
+
+
+def check_item(text: str, srcs: list[dict], ticker: str, date: str) -> tuple[list[str], str]:
+    """Numbers in ``text`` not found in any of ``srcs``; and a problem string if a source can't be read."""
+    from pt_context import item_kind
+    nums = numbers_in(text)
+    if all(item_kind(x) == "yahoo" for x in srcs):
+        have = yahoo_pts(ticker, date)
+        return [n for n in nums if round(float(n.replace(",", "")), 2) not in have], ""
+    txts, probs = [], []
+    for x in srcs:
+        if item_kind(x) == "yahoo":
+            continue
+        t, p = source_text(x)
+        txts.append(t); probs.append(p)
+    blob = "\n".join(txts)
+    return [n for n in nums if not number_in_text(n, blob)], "; ".join(p for p in probs if p)
+
+
 def cmd_check_events(a) -> int:
+    from pt_context import KINDS, item_kind
     ev = json.loads(Path(a.path).read_text())
-    items = [(e["date"], it) for e in ev.get("events", []) for it in e.get("items", [])]
-    items += [("before-high", it) for it in (ev.get("before_peak") or {}).get("items", [])]
+    tk = ev.get("ticker", "")
+    rows = [(e["date"], it["text"], [it]) for e in ev.get("events", []) for it in e.get("items", [])]
+    peak_d = (ev.get("peak") or {}).get("date", "")
+    rows += [(peak_d, it["text"], [it]) for it in (ev.get("before_peak") or {}).get("items", [])]
     fr = ev.get("framing") or {}
     for row in fr.get("rows", []):
         for col, cell in zip(fr.get("columns", []), row.get("cells", [])):
-            srcs = cell.get("sources", [])
-            pdfs = [x for x in srcs if x.get("file_id")]
-            tag = f"framing · {row['concern']} · {col}"
-            if not pdfs:
-                print(f"· {tag}: no PDF source — check by hand")
+            if not cell.get("sources"):
+                print(f"· framing · {row['concern']} · {col}: no source (an 'absent' cell needs a zero-hit trace)")
                 continue
-            txt = "\n".join(pdf_text(x["file_id"]) for x in pdfs)
-            items.append((tag, {"text": cell["text"], "label": ", ".join(x["label"] for x in pdfs),
-                                "file_id": pdfs[0]["file_id"], "_txt": txt}))
+            rows.append((f"framing · {row['concern']} · {col}", cell["text"], cell["sources"]))
     bad = 0
-    for d, it in items:
-        if not it.get("file_id"):
-            print(f"· {d} {it.get('label')}: no file_id (web/Yahoo source) — check by hand")
-            continue
-        txt = it.get("_txt") or pdf_text(it["file_id"])
-        miss = [n for n in numbers_in(it["text"]) if not number_in_text(n, txt)]
-        bad += bool(miss)
-        print(f"{'✓' if not miss else '✗'} {d} {it.get('label')}" + (f"  — not in PDF: {', '.join(miss)}" if miss else ""))
-    print(f"\n{bad} bullet(s) with numbers not found in their PDF")
+    for d, text, srcs in rows:
+        miss, prob = check_item(text, srcs, tk, d[:10] if d[:4].isdigit() else peak_d)
+        kinds = "/".join(sorted({KINDS[item_kind(x)] for x in srcs}))
+        lab = ", ".join(x.get("label", "?") for x in srcs)
+        ok = not miss and not prob
+        bad += not ok
+        print(f"{'✓' if ok else '✗'} {d} [{kinds}] {lab}" + (f"  — not in source: {', '.join(miss)}" if miss else "")
+              + (f"  — {prob}" if prob else ""))
+    print(f"\n{bad} bullet(s) with a number not found in its source or an unreadable source")
     return 1 if bad else 0
 
 

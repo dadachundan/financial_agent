@@ -123,32 +123,136 @@ The same-quarter view is the cleanest test of skill: every call in a quarter fac
 
 Each date links to the broker PDF in the local library; the target and prior target were string-matched on the PDF's first pages (cover box, "price target" or "target price" sentence; OCR for image-only PDFs).
 
-## From the October 2025 high to today — what the broker notes said
+## From the October 2025 high to today — what the filings, calls and broker notes said
 
-High: $103.25 on 2025-10-08. Each point below paraphrases the cited note; the numbers appear in that source.
+High: $103.25 on 2025-10-08. Each point below paraphrases the cited source (broker note, earnings call, company filing, news report, yahoo analyst history); the numbers appear in that source.
 
-*Curated by reading each broker PDF (text layer; OCR for the image-only Goldman note). Numbers in each item appear in the cited source; closes in the date line come from Yahoo Finance. The library holds only four notes that discuss Tempus, all from 2026, so the slide from the October 2025 high is not explained by any PDF here.*
+*Only four broker notes in the zsxq library discuss Tempus, all from 2026, so most of this timeline comes from Tempus's own 8-K filings, earnings-call transcripts (the analysts' questions show what worried them each quarter) and news write-ups. Call and news items are paraphrases of the linked page; numbers appear in that source. Not explained by any source here: the -13.8% day on 2026-10-06 and the slide in late March 2026.*
+
+**2025-08-08 — Revenue nearly doubles and guidance goes up — the run to the high starts** (close $58.74 the day before; $103.25 at the 2025-10-08 high)
+
+- Second-quarter revenue rose 89.6% to $314.6 million; Tempus raised its 2025 revenue guidance to $1.26 billion and guided to positive adjusted EBITDA of $5 million. (Company filing: [Tempus 8-K, Q2 2025 results](https://www.sec.gov/Archives/edgar/data/1717115/000095017025105441/tem-ex99_1.htm))
+
+**2025-11-04 — A beat, but only a token guidance raise — the slide begins** (close $84.49 on the day; $72.09 two days later)
+
+- Third-quarter revenue rose 84.7% to $334.2 million; 2025 revenue guidance was raised to $1.265 billion. (Company filing: [Tempus 8-K, Q3 2025 results](https://www.sec.gov/Archives/edgar/data/1717115/000119312525264616/tem-ex99_1.htm))
+- Zacks noted the new $1.265 billion guide (from $1.26 billion) was in line with the $1.26 billion consensus; the shares fell 3.1% after hours. (News report: [Zacks via Yahoo Finance, 2025-11-05](https://finance.yahoo.com/news/tems-q3-earnings-revenues-beat-160100518.html))
+- On the call, Bank of America asked why the beat produced so small a raise; the CFO said Ambry (hereditary) grew about 32% in the quarter and would moderate in Q4 — to the low-to-mid 20s. (Earnings call: [Q3 2025 earnings call](https://equibles.com/stocks/tem/calls/2025-q3))
+- Within a week Canaccord cut its target from $110 to $95 and Piper Sandler from $105 to $80; Needham and Morgan Stanley raised theirs. (Yahoo analyst history: [Yahoo Finance analyst history](https://finance.yahoo.com/quote/TEM/analysis/))
+
+**2026-02-24 — Growth set to halve in 2026 as the Ambry deal laps; questions about AI competition** (close $57.95 on the day; $42.37 at the 2026-03-30 low)
+
+- Fourth-quarter revenue rose 83.0% to $367.2 million, but only 33.5% organically (excluding Ambry). The 2026 guide of about $1.59 billion implies ~25% growth, with adjusted EBITDA of ~$65 million. (Company filing: [Tempus 8-K, Q4 2025 results](https://www.sec.gov/Archives/edgar/data/1717115/000119312526066931/tem-ex99_1.htm))
+- Morgan Stanley opened the Q&A on the market being anxious about AI and how value is shared, with traditional AI players pushing into healthcare — how is Tempus's data position protected? J.P. Morgan asked how much in-year bookings the data guide needs beyond the 350 million of contract value already tied to 2026. (Earnings call: [Q4 2025 earnings call](https://equibles.com/stocks/tem/calls/2025-q4))
 
 **2026-04-13 — Jefferies starts at Underperform — near the low** (close $42.94 the day before; $56.41 two days later)
 
-- Jefferies initiated at Underperform with a $35 target against a $42.94 close. Its case: no step-function catalyst in Diagnostics versus peers, a possible MolDX nationalisation that would compress the xR RNA test's $2.9k reimbursement, and caution on data as a standalone business. ([Jefferies, 2026-04-13](http://xs-macbook-air.local:5001/zsxq/pdf/212241154112581/%E6%9D%B0%E5%AF%8C%E7%91%9E-%E8%AF%8A%E6%96%AD%EF%BC%9A%E8%80%90%E4%B9%85%E6%80%A7%E8%83%9C%E8%BF%87%E6%88%8F%E5%89%A7%E6%80%A7%EF%BC%8C%E8%A6%86%E7%9B%96CAI%E3%80%81VCYT%E5%92%8CTEM.pdf))
+- Jefferies initiated at Underperform with a $35 target against a $42.94 close. Its case: no step-function catalyst in Diagnostics versus peers, a possible MolDX nationalisation that would compress the xR RNA test's $2.9k reimbursement, and caution on data as a standalone business. (Broker note: [Jefferies, 2026-04-13](http://xs-macbook-air.local:5001/zsxq/pdf/212241154112581/%E6%9D%B0%E5%AF%8C%E7%91%9E-%E8%AF%8A%E6%96%AD%EF%BC%9A%E8%80%90%E4%B9%85%E6%80%A7%E8%83%9C%E8%BF%87%E6%88%8F%E5%89%A7%E6%80%A7%EF%BC%8C%E8%A6%86%E7%9B%96CAI%E3%80%81VCYT%E5%92%8CTEM.pdf))
+
+**2026-05-05 — Q1 2026: cash burn and the big-contract renewal come up** (close $54.07 on the day; $49.47 two days later)
+
+- Revenue rose 36.1% to $348.1 million; guidance moved up to $1.59 to $1.60 billion. (Company filing: [Tempus 8-K, Q1 2026 results](https://www.sec.gov/Archives/edgar/data/1717115/000119312526206317/tem-ex99_1.htm))
+- Morgan Stanley said investors were watching the closing and renewal dates of Tempus's large data agreement; TD Cowen asked about operating cash flow being down about $70 million in the quarter; J.P. Morgan asked how adjusted EBITDA gets from a loss this quarter to the full-year target. (Earnings call: [Q1 2026 earnings call (Motley Fool transcript)](https://www.fool.com/earnings/call-transcripts/2026/05/05/tempus-ai-tem-q1-2026-earnings-transcript/))
 
 **2026-05-08 — Zero-coupon convertible issue** (close $49.86)
 
-- Tempus priced $0.4bn of 0% convertible notes due 15-May-32 at a 40% conversion premium, per Barclays' table of recent converts. ([Barclays, 2026-06-09](http://xs-macbook-air.local:5001/zsxq/pdf/214528151845281/Barclays-U.S.%20Equity~Linked%20Strategies%20AI%20Capex%20Funding%EF%BC%9A%20Why%20Equity%EF%BC%9F%20Why%20Converts%EF%BC%9F-260609.pdf))
+- Tempus priced $0.4bn of 0% convertible notes due 15-May-32 at a 40% conversion premium, per Barclays' table of recent converts. (Broker note: [Barclays, 2026-06-09](http://xs-macbook-air.local:5001/zsxq/pdf/214528151845281/Barclays-U.S.%20Equity~Linked%20Strategies%20AI%20Capex%20Funding%EF%BC%9A%20Why%20Equity%EF%BC%9F%20Why%20Converts%EF%BC%9F-260609.pdf))
+- Tempus said it would offer $350.0 million of convertible notes due 2032 (plus an option for $52.5 million more) to repay its secured loans in full. (Company filing: [Tempus 8-K, convertible offering](https://www.sec.gov/Archives/edgar/data/1717115/000119312526220115/d117982dex991.htm))
+
+**2026-07-20 — Personalis deal — the stock sinks toward the collar** (close $52.47 the trading day before; $41.55 on 2026-07-29)
+
+- Tempus agreed to buy Personalis for $16.25 a share, a total enterprise value of $1.5 billion net of the stake it already owns, to add Personalis's MRD (molecular residual disease) test. (Company filing: [Tempus 8-K, Personalis agreement](https://www.sec.gov/Archives/edgar/data/1717115/000119312526308469/d124162dex991.htm))
+- On the next call Canaccord pointed out that with the shares trading below $46, Personalis might be able to terminate the deal, and asked what Tempus could do about it. (Earnings call: [Q2 2026 earnings call](https://equibles.com/stocks/tem/calls/2026-q2))
+
+**2026-07-30 — Q2 2026: FDA approval for xT and $200 million of data deals** (close $41.55 the day before)
+
+- Revenue rose 22% to $382.5 million; the FDA approved xT Tumor Only, moving tissue testing to ADLT pricing; Tempus signed ~$200 million of new data and applications licenses and raised guidance to $1.595 to $1.605 billion. (Company filing: [Tempus 8-K, Q2 2026 results](https://www.sec.gov/Archives/edgar/data/1717115/000119312526326083/tem-ex99_1.htm))
+- Mizuho called the AstraZeneca agreement for 2027 and beyond 'the elephant in the room'. (Earnings call: [Q2 2026 earnings call](https://equibles.com/stocks/tem/calls/2026-q2))
+
+**2026-08-19 — A partner's trial result, not Tempus news, sends the stock up 24%** (close $49.36 the day before; $72.69 on 2026-08-21)
+
+- 24/7 Wall St. tied the jump to Moderna and Merck's positive late-stage trial of a personalised mRNA cancer therapy, built on the sequencing that Personalis supplies; Tempus shares moved 23.91% on the day. (News report: [24/7 Wall St. via Yahoo Finance](https://finance.yahoo.com/healthcare/articles/moderna-cancer-breakthrough-just-made-184454852.html))
+- Trefis: the 9.1% gain on 21 August was the third big session in a row after 24.1% and 8.8%, while peers Guardant Health, Natera and IQVIA gained between 1.5% and 2.2% — a move in one name, and not a Tempus announcement. (News report: [Trefis, 2026-08-24](https://www.trefis.com/stock/tem/articles/612597/what-is-really-moving-tempus-ai-stock-right-now/2026-08-24))
 
 **2026-09-04 — Morgan Stanley's reimbursement primer favours Tempus** (close $64.66)
 
-- Morgan Stanley's precision-oncology reimbursement primer named Tempus, with Guardant and Natera, as the names most exposed to coverage and pricing tailwinds from CDx and ADLT-status tests. Tempus catalysts it lists: xT CDx ADLT rate migration and the xF FDA decision. Tempus is shown at $64.66 with no rating ("++"). ([Morgan Stanley, 2026-09-04](http://xs-macbook-air.local:5001/zsxq/pdf/814882822812812/Morgan%20Stanley-Show%20Me%20The%20Money%EF%BC%9A%20Precision%20Oncology%20Reimbursement%20Primer-260904.pdf))
+- Morgan Stanley's precision-oncology reimbursement primer named Tempus, with Guardant and Natera, as the names most exposed to coverage and pricing tailwinds from CDx and ADLT-status tests. Tempus catalysts it lists: xT CDx ADLT rate migration and the xF FDA decision. Tempus is shown at $64.66 with no rating ("++"). (Broker note: [Morgan Stanley, 2026-09-04](http://xs-macbook-air.local:5001/zsxq/pdf/814882822812812/Morgan%20Stanley-Show%20Me%20The%20Money%EF%BC%9A%20Precision%20Oncology%20Reimbursement%20Primer-260904.pdf))
 
 **2026-09-21 — Goldman starts at Neutral after the FDA approval rally** (close $77.84 the day before)
 
-- Goldman initiated at Neutral with a $75 target against $77.84. The recent FDA approval of the solid-tumour xT companion diagnostic should add a ~$200 ASP uplift and ~$85 million of annualised revenue from 2027; an xF liquid-biopsy approval in 2H27 would lift its rate to ~$7,500 from $3,200 — up to $400 million of incremental revenue by 2028 combined. ([Goldman Sachs, 2026-09-21](http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf))
-- The offset is the Data business: the top five customers are ~59% of revenue and several key contracts come up for extension over the next 1-2 years. ([Goldman Sachs, 2026-09-21](http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf))
+- Goldman initiated at Neutral with a $75 target against $77.84. The recent FDA approval of the solid-tumour xT companion diagnostic should add a ~$200 ASP uplift and ~$85 million of annualised revenue from 2027; an xF liquid-biopsy approval in 2H27 would lift its rate to ~$7,500 from $3,200 — up to $400 million of incremental revenue by 2028 combined. (Broker note: [Goldman Sachs, 2026-09-21](http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf))
+- The offset is the Data business: the top five customers are ~59% of revenue and several key contracts come up for extension over the next 1-2 years. (Broker note: [Goldman Sachs, 2026-09-21](http://xs-macbook-air.local:5001/zsxq/pdf/814824821558482/Goldman%20Sachs-Tempus%20AI%20Inc.%20%EF%BC%88TEM.US%EF%BC%89Diagnostic%20Business%20Growth%20Catalysts%20Paired%20with%20Data%20Business%20Uncertainty%EF%BC%9B%20Initiate%20at%20Neutral-260921.pdf))
 
-**2026-11-03 — Brokers chase the rebound with target raises** (close $77.80)
+**2026-10-23 — New BMS and Pathos data contracts** (close $63.81 the day before)
 
-- Yahoo's analyst history shows a wave of raises on 2–3 November: Jefferies upgraded to Hold and doubled its target from $35 to $70; BTIG $80 → $100, Needham $75 → $89, Baird $85 → $92, Cantor Fitzgerald $80 → $92, HC Wainwright $68 → $85. No broker PDF in the library covers this. ([Yahoo Finance analyst history](https://finance.yahoo.com/quote/TEM/analysis/))
+- Tempus signed oncology and neurology data agreements with Bristol-Myers Squibb and Pathos worth $192.5 million in cash over about five years ($137.5 million and $55 million). (Company filing: [Tempus 8-K, BMS / Pathos agreements](https://www.sec.gov/Archives/edgar/data/1717115/000119312526429533/d135568d8k.htm))
+
+**2026-11-02 — Q3 2026 beat; brokers chase the rebound with target raises** (close $78.48 on the day)
+
+- Revenue rose 23% to $411.5 million with oncology volume growth of 32%; guidance moved to $1.60 to $1.605 billion. (Company filing: [Tempus 8-K, Q3 2026 results](https://www.sec.gov/Archives/edgar/data/1717115/000119312526442619/tem-ex99_1.htm))
+- Canaccord asked about headwinds to hereditary testing from the proposed clinical lab fee schedule rates; Cantor asked whether growth can hold the 25% long-term range in 2027; a submitted question asked whether cash flow and liquidity could fund growth and the Personalis deal if investor appetite for AI-related companies weakens. (Earnings call: [Q3 2026 earnings call (Motley Fool transcript)](https://www.fool.com/earnings/call-transcripts/2026/11/02/tempus-tem-q3-2026-earnings-call-transcript/))
+- Yahoo's analyst history shows a wave of raises on 2–3 November: Jefferies upgraded to Hold and doubled its target from $35 to $70; BTIG $80 → $100, Needham $75 → $89, Baird $85 → $92, Cantor Fitzgerald $80 → $92, HC Wainwright $68 → $85. No broker PDF in the library covers this. (Yahoo analyst history: [Yahoo Finance analyst history](https://finance.yahoo.com/quote/TEM/analysis/))
+
+**2026-11-16 — AstraZeneca renews, the AI trade sells off — down 36% in two weeks** ($84.44 on 2026-11-09; $54.04 on 2026-11-20)
+
+- AstraZeneca extended its agreement through 2031 with a $200 million commitment over the five years from 2027 — a $40 million annual target and a $32 million yearly minimum — and kept its right to terminate for convenience. (Company filing: [Tempus 8-K, AstraZeneca amendment](https://www.sec.gov/Archives/edgar/data/1717115/000119312526466240/d138111d8k.htm))
+- Trefis counted six straight down days to 17 November, -24.9% against -2.7% for the S&P 500, and called the slide mostly Tempus's own story rather than the market's. (News report: [Trefis, 2026-11-18](https://www.trefis.com/stock/tem/articles/626094/tempus-ai-stock-extends-a-6-day-losing-streak-to-a-25-loss/2026-11-18))
+- To fund the cash part of the Personalis deal Tempus took a $385.0 million secured term loan and a $115.0 million revolver from Ares. (Company filing: [Tempus 8-K, credit agreement](https://www.sec.gov/Archives/edgar/data/1717115/000119312526478564/d51820d8k.htm))
+
+## Who owns it — institutions, funds and insiders
+
+Insiders hold 31.4% of the shares and 726 institutions hold 52.5% (76.6% of the float) ([Yahoo Finance holders](https://finance.yahoo.com/quote/TEM/holders/)).
+
+**Top institutions (13F as of 2026-09-30).** 13F filings give share counts, not prices, so *est. price* is the average close over the quarter in which the position changed — an estimate of what that quarter's buying or selling cost, not the holder's average cost ([Yahoo Finance holders](https://finance.yahoo.com/quote/TEM/holders/)).
+
+| Holder | Shares | % of shares | Last quarter | Est. price of that change | Value at today's close |
+|---|---:|---:|---|---:|---:|
+| Blackrock Inc. | 9,624,840 | 5.43% | bought 1,333,997 (+16.1%) | $60.36 | $607.2m |
+| ARK Investment Management, LLC | 9,357,545 | 5.28% | sold 665,532 (-6.6%) | $60.36 | $590.4m |
+| BAILLIE GIFFORD & CO | 6,911,932 | 3.90% | sold 1,278,531 (-15.6%) | $60.36 | $436.1m |
+| Softbank Group Corporation | 5,405,406 | 3.05% | unchanged | – | $341.0m |
+| JPMORGAN CHASE & CO | 5,326,447 | 3.00% | bought 337,268 (+6.8%) | $60.36 | $336.0m |
+| Vanguard Capital Management LLC | 5,093,802 | 2.87% | bought 105,747 (+2.1%) | $60.36 | $321.4m |
+| Vanguard Portfolio Management LLC | 5,050,179 | 2.85% | bought 135,641 (+2.8%) | $60.36 | $318.6m |
+| Amova Asset Management Americas Inc | 3,400,877 | 1.92% | sold 688,190 (-16.8%) | $60.36 | $214.6m |
+| Sumitomo Mitsui Trust Group, Inc. (same position as Amova Asset Management Americas Inc) | 3,400,877 | 1.92% | sold 688,190 (-16.8%) | $60.36 | $214.6m |
+| Franklin Templeton, Inc. | 3,139,999 | 1.77% | sold 212,910 (-6.3%) | $60.36 | $198.1m |
+
+Of the top 9 distinct positions, 4 added and 4 trimmed in the quarter to 2026-09-30; net -932,510 shares. Yahoo lists only the top 10, so smaller holders — including most hedge funds — are not shown.
+
+**Top funds** (latest monthly or quarterly holdings report).
+
+| Fund | Report date | Shares | % of shares | Last period | Est. price of that change |
+|---|---|---:|---:|---|---:|
+| ARK ETF Trust-ARK Innovation ETF | 2026-10-31 | 4,890,251 | 2.76% | sold 990,989 (-16.9%) | $70.72 |
+| VANGUARD INDEX FUNDS-Vanguard Total Stock Market Index Fund | 2026-09-30 | 3,618,188 | 2.04% | bought 17,284 (+0.5%) | $60.36 |
+| ARK ETF Trust-ARK Genomic Revolution ETF | 2026-10-31 | 2,606,737 | 1.47% | bought 149,869 (+6.1%) | $70.72 |
+| VANGUARD INDEX FUNDS-Vanguard Small-Cap Index Fund | 2026-09-30 | 2,564,582 | 1.45% | sold 37,998 (-1.5%) | $60.36 |
+| VANGUARD WORLD FUND-Vanguard U.S. Growth Fund | 2026-08-31 | 1,934,556 | 1.09% | sold 269,815 (-12.2%) | $57.74 |
+| VANGUARD INDEX FUNDS-Vanguard Small-Cap Growth Index Fund | 2026-09-30 | 1,428,564 | 0.81% | sold 73,764 (-4.9%) | $60.36 |
+| VANGUARD INDEX FUNDS-Vanguard Extended Market Index Fund | 2026-09-30 | 1,264,786 | 0.71% | bought 82,633 (+7.0%) | $60.36 |
+| iShares Trust-iShares Biotechnology ETF | 2026-09-30 | 846,295 | 0.48% | bought 55,291 (+7.0%) | $60.36 |
+| J.P. Morgan Exchange-Traded Fund Trust-JPMorgan U.S. Tech Leaders ETF | 2026-09-30 | 727,225 | 0.41% | bought 54,678 (+8.1%) | $60.36 |
+| iShares Trust-iShares Russell Mid-Cap Growth ETF | 2026-09-30 | 605,764 | 0.34% | sold 667 (-0.1%) | $60.36 |
+
+**Insiders, last 12 months (Form 4).** 11 insiders sold 3,071,275 shares for $181.0m in 63 filings, at an average $58.94; no open-market purchases. ([Yahoo Finance insider transactions](https://finance.yahoo.com/quote/TEM/insider-transactions/))
+
+Largest seller: Lefkofsky Eric Paul (Chief Executive Officer), 2,599,337 shares for $154.3m across 16 filings, latest 2026-11-20.
+
+| Date | Insider | Role | Buy/sell | Shares | Price | Value |
+|---|---|---|---|---:|---:|---:|
+| 2026-12-01 | Doudna Jennifer A. Ph.D. | Director | sell | 676 | $62.48 | $42k |
+| 2026-12-01 | Polovin Andrew | Officer | sell | 1,621 | $62.48 | $0.1m |
+| 2026-11-20 | Lefkofsky Eric Paul | Chief Executive Officer | sell | 250,000 | $54.04–65.70 | $15.4m |
+| 2026-11-17 | Lefkofsky Eric Paul | Chief Executive Officer | sell | 17,074 | $62.33–64.02 | $1.1m |
+| 2026-11-17 | Bartolucci Ryan M | Officer | sell | 1,540 | $62.33–64.02 | $97k |
+| 2026-11-17 | Fukushima Ryan | Officer | sell | 10,247 | $62.33–64.02 | $0.6m |
+| 2026-11-17 | Rogers James William | Chief Financial Officer | sell | 7,079 | $62.33–64.02 | $0.4m |
+| 2026-11-17 | Polovin Andrew | Officer | sell | 6,704 | $62.33–64.02 | $0.4m |
+| 2026-11-02 | Fukushima Ryan | Officer | sell | 80 | $74.29 | $6k |
+| 2026-11-02 | Epstein David R | Director | sell | 370 | $74.29 | $27k |
+| 2026-10-27 | Lefkofsky Eric Paul | Chief Executive Officer | sell | 250,000 | $67.36–72.31 | $17.6m |
+| 2026-09-25 | Schoenherr Thomas Edward | Officer | sell | 10,281 | $85.00 | $0.9m |
 
 ## How reliable is the free yfinance history?
 

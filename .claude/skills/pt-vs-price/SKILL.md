@@ -25,7 +25,9 @@ scripts only fetch prices, score, render and check.
 | `scripts/pt_ticker_report.py` | The generator. Loads prices + benchmarks + Yahoo analyst history (split-adjusted), merges the PDF-verified calls, scores each call (implied upside vs close before the call; 3/6/12m return; excess vs S&P 500 and a sector index; touched-PT; on-pace; rank IC), half-year cohorts, raises vs cuts by quarter and since the 12-month high, "do targets follow the price", "why targets sit above the price", consensus vs price 12 months later, Yahoo-vs-PDF agreement, the events timeline. Writes `.md`, `.html`, scored `.csv` and 3 PNG charts. |
 | `scripts/pt_report_html.py` | The interactive HTML (Plotly 3.0.1, light/dark, phone layout): broker-coloured targets (circle = Yahoo, diamond = PDF), click a diamond → its PDF, click a numbered event circle → info box (bullets + sources, price around the date, target changes that week), multi-column sortable tables. |
 | `scripts/pt_accuracy.py` | Shared helpers (`close_on_or_before`, `split_factor_after`, `UPSIDE_BOUNDS`, rating buckets). |
-| `scripts/pt_verify.py` | `scan` (full-text library search), `row` (build a verified row with canonical `pdf_url`), `check` (PT + prior PT string-match in the PDF), `check-events` (every number in every bullet / framing cell found in its PDF), `trace` (per-note hit counts + snippets for a list of concerns, one broker or all — evidence for the framing table). |
+| `scripts/pt_context.py` | Non-PDF context: `moves` (every daily move ≥ 8% and every ≥ 25% swing, each paired with the 8-Ks filed in the 4 days before — items decoded, Exhibit 99 links — and Yahoo rating changes nearby; lists the moves with nothing nearby), `filings` (8-Ks + exhibits), `fetch URL --find …` (HTTP status + string-match a transcript / news page before citing it). Also `item_kind` / `KINDS` — the source-kind labels. |
+| `scripts/pt_holders.py` | "Who owns it" section (on by default; `--no-holders` skips): top 13F institutions and funds with last-period change in shares and an *estimated* price for that change (average close over that quarter/month — 13F has no prices), and 12 months of Form 4 insider sales/purchases with real prices, largest sellers, chart. Standalone: `pt_holders.py TICKER`. |
+| `scripts/pt_verify.py` | `scan` (full-text library search), `row` (build a verified row with canonical `pdf_url`), `check` (PT + prior PT string-match in the PDF), `check-events` (every number in every bullet / framing cell found in its source — PDF, web page that must return 200, or Yahoo analyst history ±days), `trace` (per-note hit counts + snippets for a list of concerns, one broker or all — evidence for the framing table). |
 | `scripts/persist_pts.py --replace` | Tier-2 helper to store verified PTs in `db/stock_price_target.db`. |
 | `.claude/skills/zsxq-company/scripts/find_company_reports.py` | Candidate PDFs by ticker / name (titles, summaries, cards). |
 | `download/zsxq_downloader.py` | Pull the newest notes before searching. |
@@ -92,8 +94,9 @@ Must print `N/N rows verified`. Fix or drop any ✗ row. Persist the verified
 rows with `scripts/persist_pts.py --replace` (needs `ticker`, `company_name`,
 `broker`, `rating`, `pt`, `ccy`, `file_id`).
 
-A thin PDF layer (0–3 calls) is fine: the Yahoo history carries the
-statistics. Say so in the report's events `note` and in the reply.
+A thin PDF layer (0–3 calls) is fine for the statistics — the Yahoo history
+carries them — but not for the timeline: fill it from filings, calls and news
+(step 3a). Say so in the events `note` and in the reply.
 
 ### 3. Curate the events timeline (`--events`, optional but expected)
 
@@ -127,6 +130,36 @@ Rules:
   "recent").
 - `peak` and `before_peak` are optional; include `before_peak` only when PDFs
   from before the high exist to test "was this visible earlier?".
+
+### 3a. When the PDF layer is thin — filings, earnings calls, news
+
+Broker notes give the "why"; when the library has few, rebuild it from other
+sources and **label every item by kind** (`"kind"` in the item; inferred when
+omitted: `file_id` → broker note, `sec.gov` → company filing,
+`finance.yahoo.com/quote/…` → Yahoo history, any other URL → news; set
+`"kind": "call"` for transcripts):
+
+```bash
+/opt/anaconda3/bin/python3 scripts/pt_context.py moves <TICKER> --since <2y back> --asof <D> --out <scratchpad>/moves.json
+```
+
+1. **Company filings** (free, primary): each move's 8-K — results (item 2.02,
+   Exhibit 99.1: revenue, guidance), deals (1.01 / 2.01), financing (2.03),
+   other events (8.01). Cite the Exhibit 99.1 or the 8-K document itself.
+2. **Earnings-call transcripts** — the analysts' questions are the best free
+   proxy for what worried them each quarter (renewals, cash burn, deal terms,
+   competition). Fetchable sources that work with `fetch`: Motley Fool
+   (`fool.com/earnings/call-transcripts/…`) and Equibles
+   (`equibles.com/stocks/<t>/calls/<yyyy>-q<n>`, labelled by fiscal quarter).
+   Investing.com, Seeking Alpha, Benzinga, TipRanks/TheFly and TheStreet return
+   403 to scripts — don't cite them (link rule: only 200s ship).
+   Paraphrase who asked what; numbers only if the transcript has them.
+3. **News** for moves with no filing nearby (`moves` lists them): prefer
+   Yahoo-hosted articles (Zacks, 24/7 Wall St.), Trefis; avoid auto-generated
+   "stock news" mills. Say when the cause is a partner's or the sector's news,
+   and list moves no source explains in the events `note`.
+
+Run `fetch URL --find <number> …` on each page before citing it.
 
 ### 3b. Trace how a broker's framing changed (`framing`, when a cut cites new concerns)
 
@@ -202,6 +235,14 @@ Stage only the new/changed report files (`<Slug>_*` md/html/csv/json +
 `charts/<Slug>_*`) plus any script changes; never `db/*.db`. Conventional
 Commit, e.g. `feat(pt): Tempus AI price targets vs price report`. Push to
 `main`.
+
+### Ownership section (automatic)
+
+`pt_ticker_report.py` adds "Who owns it" from Yahoo (13F top 10, top funds,
+Form 4 insiders). Never present an institution's average cost — 13F has no
+prices; the estimated price of the latest change is labelled as an estimate.
+Yahoo shows only the top 10 holders, so hedge funds are usually missing; say
+so if asked. Parent/subsidiary duplicates (identical position) are flagged.
 
 ## Reply to the user
 

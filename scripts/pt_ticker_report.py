@@ -522,7 +522,28 @@ def pct(v, signed=True):
 
 
 def _src_link(it: dict) -> str:
-    return f"[{it['label']}]({it.get('pdf_url') or it.get('url')})"
+    """Citation link, prefixed with the source kind (broker note / company filing / earnings call / news / Yahoo)."""
+    from pt_context import KINDS, item_kind
+    return f"{KINDS[item_kind(it)]}: [{it['label']}]({it.get('pdf_url') or it.get('url')})"
+
+
+def tag_kinds(ev: dict | None) -> dict | None:
+    """Fill ``kind`` on every cited item so the HTML can label it (explicit ``kind`` wins)."""
+    from pt_context import item_kind
+    if not ev:
+        return ev
+    items = [it for e in ev.get("events", []) for it in e.get("items", [])]
+    items += (ev.get("before_peak") or {}).get("items", [])
+    items += [x for r in (ev.get("framing") or {}).get("rows", []) for c in r.get("cells", []) for x in c.get("sources", [])]
+    for it in items:
+        it["kind"] = item_kind(it)
+    return ev
+
+
+def kinds_used(ev: dict) -> list[str]:
+    from pt_context import KINDS
+    seen = {it["kind"] for e in ev["events"] for it in e["items"]} | {it["kind"] for it in (ev.get("before_peak") or {}).get("items", [])}
+    return [KINDS[k] for k in KINDS if k in seen]
 
 
 def events_md(ev: dict | None) -> list[str]:
@@ -532,8 +553,8 @@ def events_md(ev: dict | None) -> list[str]:
     pk = ev.get("peak") or {}
     out = [f"## {ev['title']}\n"]
     if pk:
-        out.append(f"High: ${pk['price']:,.2f} on {pk['date']}. Each point below paraphrases the cited note; "
-                   "the numbers appear in that source.\n")
+        out.append(f"High: ${pk['price']:,.2f} on {pk['date']}. Each point below paraphrases the cited source "
+                   f"({', '.join(kinds_used(ev)).lower()}); the numbers appear in that source.\n")
     if ev.get("note"):
         out.append(f"*{ev['note']}*\n")
     for e in ev["events"]:
@@ -673,6 +694,8 @@ def main() -> int:
                     help="Yahoo symbol of the industry benchmark for excess returns (default ^SOX; "
                          "e.g. ^XBI / XLV for healthcare, XLK for software)")
     ap.add_argument("--sector-label", default=None, help="Readable name, e.g. 'SPDR S&P Biotech ETF'")
+    ap.add_argument("--no-holders", action="store_true",
+                    help="Skip the 'who owns it' section (13F holders, funds, Form 4 insider trades from Yahoo)")
     ap.add_argument("--asof", default=date.today().isoformat())
     ap.add_argument("--out-dir", type=Path, default=ROOT / "reports" / "pt_accuracy")
     a = ap.parse_args()
@@ -682,9 +705,15 @@ def main() -> int:
     (a.out_dir / "charts").mkdir(parents=True, exist_ok=True)
 
     ver = load_verified(a.verified)
-    events = json.loads(a.events.read_text()) if a.events else None
+    events = tag_kinds(json.loads(a.events.read_text())) if a.events else None
     prices, splits = load_prices(tk, "2011-06-01", (pd.Timestamp(asof) + pd.Timedelta(days=1)).date().isoformat())
     px = prices[tk]
+    from pt_holders import holders_md, load_holders
+    try:
+        hold = None if a.no_holders else load_holders(tk, px)
+    except Exception as exc:  # Yahoo holder tables are optional; never block the report
+        print(f"holders: skipped ({exc})")
+        hold = None
     yfc = load_yf_calls(tk, splits)
     xc = cross_check(ver, yfc)
 
@@ -829,6 +858,7 @@ def main() -> int:
            "were string-matched on the PDF's first pages (cover box, \"price target\" or \"target price\" "
            "sentence; OCR for image-only PDFs).\n",
            *events_md(events),
+           *holders_md(hold, tk),
            "## How reliable is the free yfinance history?\n",
            f"Of the {len(xc)} PDF-verified calls, yfinance carries the same broker and target within ±21 days "
            f"for {nmatch} ({nmatch / len(xc):.0%}); "
@@ -870,7 +900,7 @@ def main() -> int:
     html_path.write_text(build_html(
         ticker=tk, name=a.name, asof=asof, px=px, sc=sc, sc_ver=sc_ver, cons=cons, overall12=o12,
         by_year=by_year, brokers=bro, xc=xc, dropped=DROPPED, src_all=src, src_ver=src_ver, kpi=kpi,
-        cohorts=coh, revisions=rev, peak=pk, colors=bcol, follow=fol, above=abv, events=events,
+        cohorts=coh, revisions=rev, peak=pk, colors=bcol, follow=fol, above=abv, events=events, holders=hold,
         cons_gap=float(latest.consensus_pt / last - 1), sector=SECTOR),
         encoding="utf-8")
     print(f"HTML: {html_path}")

@@ -48,7 +48,7 @@ def _records(df: pd.DataFrame, cols) -> list[dict]:
 
 def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, brokers, xc,
                dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None, colors=None,
-               follow=None, above=None, cons_gap=None, events=None, sector=None) -> str:
+               follow=None, above=None, cons_gap=None, events=None, sector=None, holders=None) -> str:
     first = max(px.index.min(), cons["month"].min())
     p = px.loc[first:]
     payload = {
@@ -80,6 +80,7 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "impl": [round(float(x), 4) for x in sc["implied"]],
         "cons_gap": _clean(cons_gap),
         "ev": events or None,
+        "hold": _deep(holders) if holders else None,
     }
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(f"{name} Targets vs Price")
@@ -133,6 +134,7 @@ ol.tl ul{margin:0;padding-left:16px;font-size:13.5px}ol.tl ul li{margin:3px 0}
 .evst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px;font-size:12px}.evst>div{background:var(--chip);border-radius:6px;padding:5px 7px}.evst span{display:block;color:var(--muted);font-size:11px}.evst b{font-variant-numeric:tabular-nums}.evpop .pos{color:var(--pos)}.evpop .neg{color:var(--neg)}
 .evpt{margin:8px 0 2px}.evpt .h{color:var(--muted);font-size:12px;margin-bottom:2px}.evpt table{font-size:12.5px}.evpt td{padding:4px 6px}.evpt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 @media (max-width:600px){.evst{grid-template-columns:repeat(2,1fr)}.evpop{left:4px!important;width:calc(100% - 8px)}.evpt td{white-space:normal}}
+.kd{display:inline-block;font-size:10.5px;font-weight:600;padding:0 6px;border-radius:999px;margin:0 4px 0 2px;vertical-align:1px;background:var(--chip);color:var(--muted);white-space:nowrap}.kd-pdf{background:color-mix(in srgb,var(--ver) 22%,transparent);color:var(--ink)}.kd-call{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}.kd-filing{background:color-mix(in srgb,var(--pos) 16%,transparent);color:var(--pos)}
 .evpop ul{margin:0;padding-left:16px}.evpop ul li{margin:4px 0}.evpop .more{font-size:12px;margin-top:6px;display:inline-block}
 ol.tl>li.hl{background:color-mix(in srgb,var(--ver) 14%,transparent);border-radius:6px;transition:background .3s}
 table.fr td{white-space:normal;vertical-align:top;min-width:200px;font-size:13px;line-height:1.45}table.fr td:first-child{min-width:130px}
@@ -227,6 +229,20 @@ ul.m li{margin:4px 0}
 <h3 id="frTitle"></h3>
 <p class="note" id="frNote"></p>
 <div class="tw"><table id="tFr" class="fr"></table></div>
+</section>
+
+<section id="sHold">
+<h2>Who owns it — institutions, funds and insiders</h2>
+<p class="note" id="holdNote"></p>
+<h3>Top institutions (latest 13F)</h3>
+<p class="note" id="instNote"></p>
+<div class="tw"><table id="tInst"></table></div>
+<h3>Top funds</h3>
+<div class="tw"><table id="tFund"></table></div>
+<h3>Insider buying and selling (Form 4)</h3>
+<p class="note" id="insNote"></p>
+<div id="cIns" class="chart xs"></div>
+<div class="tw"><table id="tIns"></table></div>
 </section>
 
 <div class="grid2">
@@ -462,10 +478,13 @@ function evPts(e) {
       `<td><a class="src" href="${esc(v.pdf_url)}" target="_blank">PDF</a></td></tr>`;
   }).join('') + '</table></div>';
 }
+// Citation link with a source-kind chip (broker note / company filing / earnings call / news / Yahoo).
+const KIND = {pdf: 'Broker note', filing: 'Company filing', call: 'Earnings call', news: 'News', yahoo: 'Yahoo history'};
+const srcLink = it => `<span class="kd kd-${esc(it.kind || 'pdf')}">${KIND[it.kind] || 'Source'}</span><a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
 const evPop = document.getElementById('evPop');
 function hideEvPop() { evPop.hidden = true; }
 function showEvPop(i, ev) {
-  const e = D.ev.events[i], srcA = it => `<a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
+  const e = D.ev.events[i], srcA = srcLink;
   evPop.innerHTML = `<button class="x" aria-label="Close">×</button>` +
     `<div class="d"><span class="n">${i + 1}</span>${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div>` +
     `<div class="t">${esc(e.title)}</div>${evStats(e)}<ul>${e.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('')}</ul>${evPts(e)}` +
@@ -490,10 +509,10 @@ document.addEventListener('click', k => { if (!evPop.hidden && !evPop.contains(k
 // ---------- why the stock moved (curated events, each point cites its broker PDF)
 if (!D.ev) document.getElementById('sEv').remove();
 else {
-  const E = D.ev, srcA = it => `<a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
+  const E = D.ev, srcA = srcLink;
   document.getElementById('evTitle').textContent = E.title;
   document.getElementById('evNote').innerHTML = (E.peak ? `High: <b>${usd(E.peak.price)}</b> on ${E.peak.date}. ` : '') +
-    'Each point paraphrases the linked broker note; the numbers appear in that source. The numbered markers match the circles on the chart above.' +
+    'Each point paraphrases the linked source — the chip says which kind: a broker note, a company filing, an earnings call, a news report or Yahoo\'s analyst history. The numbers appear in that source. The numbered markers match the circles on the chart above.' +
     (E.note ? `<br><i>${esc(E.note)}</i>` : '');
   document.getElementById('evList').innerHTML = E.events.map((e, i) =>
     `<li id="ev${i + 1}"><span class="n">${i + 1}</span><div class="d">${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div><div class="t">${esc(e.title)}</div>` +
@@ -614,6 +633,47 @@ function table(id, cols, rows) {
     const rs = t.querySelector('a.rs'); if (rs) rs.onclick = ev => { ev.preventDefault(); keys = []; draw(); };
   };
   draw();
+}
+// ---------- who owns it (13F holders, funds, Form 4 insider trades)
+if (!D.hold) document.getElementById('sHold').remove();
+else {
+  const H = D.hold, mj = H.major || {}, money = v => v == null ? '–' : Math.abs(v) >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'bn' : Math.abs(v) >= 1e5 ? '$' + (v / 1e6).toFixed(1) + 'm' : '$' + Math.round(v / 1e3) + 'k';
+  const num = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+  const chg = (v, r) => r.shares_change == null ? 'new or n/a' : r.shares_change === 0 ? 'unchanged' :
+    `<span class="${r.shares_change > 0 ? 'pos' : 'neg'}">${r.shares_change > 0 ? 'bought' : 'sold'} ${num(Math.abs(r.shares_change))} (${pct(r.pct_change)})</span>`;
+  const hn = (v, r) => esc(v) + (r.dup_of ? ` <span class="chip" title="Identical position and change — a parent and its subsidiary filing the same holding">same as ${esc(r.dup_of)}</span>` : '');
+  document.getElementById('holdNote').innerHTML = (mj.institutionsPercentHeld != null ?
+    `Insiders hold <b>${pct0(mj.insidersPercentHeld)}</b> of the shares; ${num(mj.institutionsCount)} institutions hold <b>${pct0(mj.institutionsPercentHeld)}</b> (${pct0(mj.institutionsFloatPercentHeld)} of the float). ` : '') +
+    `Source: <a href="${esc(H.holders_url)}" target="_blank">Yahoo Finance holders</a> (13F / fund filings) and <a href="${esc(H.insider_url)}" target="_blank">insider transactions</a> (Form 4).`;
+  document.getElementById('instNote').textContent = `As of ${H.inst.length ? H.inst[0].date : '–'}. 13F filings report share counts, not prices, so nobody's average cost is public. "Est. price" is the average close over the quarter the position changed — roughly what that quarter's buying or selling cost. Yahoo lists only the top 10, so most hedge funds are below the cut.`;
+  const holdCols = monthly => [
+    {h: monthly ? 'Fund' : 'Holder', k: 'holder', l: 1, f: hn}, ...(monthly ? [{h: 'Report date', k: 'date', l: 1}] : []),
+    {h: 'Shares', k: 'shares', f: num}, {h: '% of shares', k: 'pct_held', f: v => (v * 100).toFixed(2) + '%'},
+    {h: monthly ? 'Last period' : 'Last quarter', k: 'shares_change', l: 1, f: chg},
+    {h: 'Est. price of that change', k: 'est_price', f: usd}, {h: "Value at today's close", k: 'value_now', f: money}];
+  if (H.inst.length) table('tInst', holdCols(false), H.inst); else document.getElementById('tInst').remove();
+  if (H.funds.length) table('tFund', holdCols(true), H.funds); else document.getElementById('tFund').remove();
+  const S = H.ins_sum, sl = S.sell, by = S.buy, top = (S.sellers || [])[0];
+  document.getElementById('insNote').innerHTML = H.ins.length ?
+    `Last ${H.months} months: <b>${sl.people}</b> insiders sold <b>${num(sl.shares)}</b> shares for <b>${money(sl.value)}</b> in ${sl.n} filings at an average <b>${usd(sl.avg_price)}</b>; ` +
+    (by.n ? `${by.people} bought ${num(by.shares)} shares for ${money(by.value)}.` : 'no open-market purchases.') +
+    (top ? ` Largest seller: ${esc(top.insider)} (${esc(top.position)}), ${money(top.value)} across ${top.n} filings, latest ${top.last}.` : '') +
+    ' Prices are from the filings. Bubble size = value of the trade.' : 'No insider sales or purchases in the period.';
+  if (H.ins.length) {
+    const i0 = D.price.d.findIndex(d => d >= H.since), px = {d: D.price.d.slice(i0), c: D.price.c.slice(i0)};
+    const side = s => H.ins.filter(r => r.side === s);
+    const mk = (rows, name, col) => ({type: 'scatter', mode: 'markers', name, x: rows.map(r => r.date), y: rows.map(r => r.avg_price),
+      marker: {color: col, opacity: .75, line: {width: 1, color: css('--panel')}, size: rows.map(r => Math.max(7, Math.min(34, Math.sqrt(r.value / 1e4))))},
+      text: rows.map(r => `${esc(r.insider)} (${esc(r.position)})<br>${r.side} ${num(r.shares)} sh @ ${usd(r.avg_price)} · ${money(r.value)}`), hovertemplate: '%{x}<br>%{text}<extra></extra>'});
+    const srcIns = `Source: Form 4 filings via Yahoo Finance insider transactions (${H.since} – ${D.asof}); prices: Yahoo Finance daily close.`;
+    Plotly.newPlot('cIns', [{type: 'scatter', mode: 'lines', name: `${D.ticker} close`, x: px.d, y: px.c, line: {color: css('--price'), width: 1.4}, hovertemplate: '%{x}<br>$%{y:.2f}<extra></extra>'},
+      mk(side('sell'), 'Insider sale', css('--neg')), mk(side('buy'), 'Insider purchase', css('--pos'))].filter(t => t.x.length),
+      baseLayout(wrap(srcIns, fitW('cIns')), {yaxis: {title: 'US$', gridcolor: css('--grid'), linecolor: css('--line')}, xaxis: {range: [H.since, D.asof], gridcolor: css('--grid'), linecolor: css('--line')}}), cfg);
+    table('tIns', [{h: 'Date', k: 'date', l: 1}, {h: 'Insider', k: 'insider', l: 1}, {h: 'Role', k: 'position', l: 1},
+      {h: 'Buy/sell', k: 'side', l: 1, c: v => v === 'buy' ? 'pos' : 'neg'}, {h: 'Shares', k: 'shares', f: num},
+      {h: 'Price', k: 'avg_price', f: (v, r) => r.price_hi && r.price_hi !== r.price_lo ? `${usd(r.price_lo)}–${usd(r.price_hi)}` : usd(v)},
+      {h: 'Value', k: 'value', f: money}, {h: 'Held', k: 'ownership', l: 1}], H.ins);
+  } else { document.getElementById('cIns').remove(); document.getElementById('tIns').remove(); }
 }
 const touchF = (v, r) => r.days_to_touch != null ? `yes (${r.days_to_touch}d)` : (r.window_complete ? 'no' : '<span class="chip">not yet</span>');
 table('tVer', [

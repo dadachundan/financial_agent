@@ -63,5 +63,38 @@ def test_framing_md_renders_cited_cells():
     md = "\n".join(tr.framing_md(fr))
     assert "### How X's framing changed" in md
     assert "| Concern | Before | After |" in md
-    assert "**stated concern:** Cited for the cut. ([GS, 2026-11-18](http://h/zsxq/pdf/1/a.pdf))" in md
+    assert "**stated concern:** Cited for the cut. (Broker note: [GS, 2026-11-18](http://h/zsxq/pdf/1/a.pdf))" in md
     assert tr.framing_md(None) == []
+
+
+def test_item_kind_labels_each_source_type():
+    from pt_context import item_kind
+    assert item_kind({"file_id": "1"}) == "pdf"
+    assert item_kind({"url": "https://finance.yahoo.com/quote/TEM/analysis/"}) == "yahoo"
+    assert item_kind({"url": "https://finance.yahoo.com/news/some-story.html"}) == "news"
+    assert item_kind({"url": "https://www.sec.gov/Archives/edgar/data/1/x.htm"}) == "filing"
+    assert item_kind({"url": "https://www.fool.com/x/", "kind": "call"}) == "call"
+
+
+def test_holder_rows_estimate_the_change_and_its_price():
+    import pandas as pd
+    from pt_holders import holder_rows, mark_duplicates, insider_rows, insider_summary
+    px = pd.Series([10.0, 20.0, 30.0], index=pd.to_datetime(["2026-07-15", "2026-08-15", "2026-09-15"]))
+    df = pd.DataFrame({"Date Reported": pd.to_datetime(["2026-09-30", "2026-09-30", "2026-09-30"]),
+                       "Holder": ["A", "B", "C"], "pctHeld": [0.05, 0.02, 0.02],
+                       "Shares": [110, 90, 90], "Value": [1, 1, 1], "pctChange": [0.10, -0.10, -0.10]})
+    rows = mark_duplicates(holder_rows(df, px))
+    assert rows[0]["shares_change"] == 10 and rows[0]["est_price"] == 20.0   # quarter average close
+    assert rows[1]["shares_change"] == -10
+    assert rows[2]["dup_of"] == "B" and rows[0]["dup_of"] is None
+    ins = pd.DataFrame({"Shares": [100, 50, 1000], "Value": [6000, 0, 0], "URL": "",
+                        "Text": ["Sale at price 55.00 - 65.00 per share.", "Purchase at price 40.00 per share.",
+                                 "Stock Award(Grant) at price 0.00 per share."],
+                        "Insider": ["DOE JANE", "ROE RICH", "DOE JANE"], "Position": ["CEO", "Director", "CEO"],
+                        "Transaction": "", "Start Date": pd.to_datetime(["2026-11-20", "2026-10-01", "2026-11-02"]),
+                        "Ownership": ["I", "D", "D"]})
+    r = insider_rows(ins, pd.Timestamp("2026-01-01"))
+    assert [x["side"] for x in r] == ["sell", "buy"]                     # award dropped, newest first
+    assert r[0]["avg_price"] == 60.0 and r[0]["price_hi"] == 65.0 and r[1]["avg_price"] == 40.0
+    s = insider_summary(r)
+    assert s["sell"]["shares"] == 100 and s["buy"]["n"] == 1 and s["sellers"][0]["insider"] == "Doe Jane"
