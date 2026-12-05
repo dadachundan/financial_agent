@@ -24,6 +24,9 @@ Usage
     python zsxq_downloader.py --from-date 2025-06-01 --count 0   # since a date, no limit
     python zsxq_downloader.py --query qcom                        # search all groups for "qcom" (up to 100 PDFs)
     python zsxq_downloader.py --query qcom --count 0             # search, every matching PDF
+    python zsxq_downloader.py --query meta --max-pages 0 --count 0 --per-month 4 --dry-run
+                                                                  # preview: ≤4/month, spread by broker
+    python zsxq_downloader.py --query meta --max-pages 0 --count 0 --per-month 4 --from-date 2024-01-01
 """
 import sys, pathlib as _pl; sys.path.insert(0, str(_pl.Path(__file__).parent.parent))
 
@@ -305,6 +308,54 @@ def _run_group(group_id: str, args, session, conn, out_dir: Path,
     return results
 
 
+def spread_by_month(entries: list[dict], per_month: int, have_ids: set) -> list[dict]:
+    """Keep at most *per_month* PDFs per calendar month, for breadth over time.
+
+    Within a month: files already on disk come first (they cost nothing),
+    then one note per broker in turn (newest first within each broker), so a
+    month with 30 Morgan Stanley notes and 2 from Jefferies keeps both brokers.
+    Notes with no recognisable broker are grouped as one "other" broker.
+    """
+    from collections import defaultdict
+    months: dict[str, list[dict]] = defaultdict(list)
+    for e in entries:
+        months[(e["file"].get("create_time") or "")[:7]].append(e)
+    kept: list[dict] = []
+    for m in sorted(months, reverse=True):
+        items = sorted(months[m], key=lambda e: e["file"].get("create_time") or "",
+                       reverse=True)
+        have = [e for e in items if e["file"]["file_id"] in have_ids]
+        pick = have[:per_month]
+        by_bank: dict[str, list[dict]] = defaultdict(list)
+        for e in items:
+            if e["file"]["file_id"] not in have_ids:
+                by_bank[extract_bank(e["file"]["name"]) or "other"].append(e)
+        # brokers already covered this month go to the back of the queue
+        covered = {extract_bank(e["file"]["name"]) or "other" for e in pick}
+        order = sorted(by_bank, key=lambda b: (b in covered, b == "other"))
+        while len(pick) < per_month and any(by_bank.values()):
+            for b in order:
+                if by_bank[b] and len(pick) < per_month:
+                    pick.append(by_bank[b].pop(0))
+        kept.extend(pick)
+    kept.sort(key=lambda e: e["file"].get("create_time") or "", reverse=True)
+    return kept
+
+
+def print_month_table(entries: list[dict], kept: list[dict], have_ids: set) -> None:
+    """Per-month counts: matching PDFs, already downloaded, would download."""
+    from collections import Counter
+    m = lambda e: (e["file"].get("create_time") or "")[:7] or "?"
+    hits = Counter(m(e) for e in entries)
+    have = Counter(m(e) for e in entries if e["file"]["file_id"] in have_ids)
+    new = Counter(m(e) for e in kept if e["file"]["file_id"] not in have_ids)
+    print(f"\n{'month':8} {'matches':>8} {'have':>6} {'new':>5}")
+    for k in sorted(hits):
+        print(f"{k:8} {hits[k]:>8} {have[k]:>6} {new[k]:>5}")
+    print(f"{'total':8} {sum(hits.values()):>8} {sum(have.values()):>6} "
+          f"{sum(new.values()):>5}\n")
+
+
 def _run_query(query: str, args, session, conn, out_dir: Path) -> list[dict]:
     """Search all groups for *query* and download matching PDFs.
 
@@ -400,6 +451,30 @@ def _run_query(query: str, args, session, conn, out_dir: Path) -> list[dict]:
     # The search API returns hits in relevance order; sort newest-first so the
     # --count cap keeps the most recent PDFs.
     pdf_entries.sort(key=lambda e: e["file"].get("create_time") or "", reverse=True)
+
+    if args.from_date or args.to_date:
+        before = len(pdf_entries)
+        pdf_entries = [
+            e for e in pdf_entries
+            if (not args.from_date or (e["file"].get("create_time") or "")[:10] >= args.from_date)
+            and (not args.to_date or (e["file"].get("create_time") or "")[:10] <= args.to_date)
+        ]
+        print(f"Date filter kept {len(pdf_entries)} of {before} PDF(s).")
+
+    have_ids = {r["file_id"] for r in conn.execute(
+        "SELECT file_id FROM pdf_files WHERE local_path IS NOT NULL")}
+    matched = list(pdf_entries)
+    if args.per_month:
+        pdf_entries = spread_by_month(pdf_entries, args.per_month, have_ids)
+        print(f"--per-month {args.per_month}: keeping {len(pdf_entries)} of "
+              f"{len(matched)} PDF(s), spread across brokers within each month.")
+
+    if args.dry_run:
+        cap = args.count
+        kept = pdf_entries[:cap] if cap else pdf_entries
+        print_month_table(matched, kept, have_ids)
+        print("Dry run: nothing downloaded or written to the DB.")
+        return []
 
     cap = args.count
     if cap and len(pdf_entries) > cap:
@@ -513,6 +588,13 @@ def main() -> None:
     parser.add_argument("--max-pages",      type=int,   default=10,
                         help="With --query: stop each search (files, topics) after "
                              "this many 20-hit pages. 0 = all pages.")
+    parser.add_argument("--per-month",      type=int,   default=0, metavar="N",
+                        help="With --query: keep at most N PDFs per calendar month, "
+                             "one per broker in turn (breadth over a long timeline). "
+                             "PDFs you already have count toward N.")
+    parser.add_argument("--dry-run",        action="store_true",
+                        help="With --query: print matches / already-have / would-download "
+                             "per month and stop. Nothing is downloaded or written.")
     parser.add_argument("--from-date",      default=None, metavar="YYYY-MM-DD",
                         help="Only process files published on or after this date")
     parser.add_argument("--to-date",        default=None, metavar="YYYY-MM-DD",
