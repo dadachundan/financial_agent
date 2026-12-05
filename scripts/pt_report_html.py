@@ -173,7 +173,7 @@ ul.m li{margin:4px 0}
 <section>
 <h2>Targets vs the actual share price</h2>
 <div class="ctrls"><span>Range <button data-y="1">1Y</button><button data-y="3">3Y</button><button data-y="5">5Y</button><button data-y="0" class="on">All</button></span><span>Scale <button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span><span>Brokers <button id="bShowAll">Show all</button><button id="bHideAll">Hide all</button></span></div>
-<p class="note">Each dot is one broker target, <b>coloured by broker</b> (grey = other brokers). <b>Circles</b> come from the Yahoo analyst history (pre-split targets divided by the split ratio); <b>diamonds</b> were re-read in the broker PDF. Click a broker in the legend to hide it, double-click to show only that broker; <b>Hide all</b> clears every broker so you can click one back on. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
+<p class="note">Each dot is one broker target, <b>coloured by broker</b> (grey = other brokers). <b>Circles</b> come from the Yahoo analyst history (pre-split targets divided by the split ratio); <b>diamonds</b> were re-read in the broker PDF (click one to open it). Click a broker in the legend to hide it, double-click to show only that broker; <b>Hide all</b> clears every broker so you can click one back on. Blue: consensus (median of each broker's latest target, trailing 180 days). Green dashed: where the stock actually was 12 months after each point on the blue line — green below blue means the targets were too high. Drag across the chart to zoom; double-click to reset.</p>
 <div id="hLeg" class="hleg"></div>
 <div id="cHist" class="chart"></div>
 </section>
@@ -337,7 +337,7 @@ const hist = [
     text: y.map(callText), hovertemplate: '%{text}<extra>Yahoo</extra>'});
   if (v.length) hist.push({x: v.map(c => c.date), y: v.map(c => c.pt), name: b, legendgroup: b, showlegend: !y.length, type: 'scatter', mode: 'markers',
     marker: {symbol: 'diamond', size: 10, color: col, line: {width: 1, color: css('--panel')}},
-    text: v.map(callText), hovertemplate: '%{text}<extra>PDF</extra>'});
+    text: v.map(callText), customdata: v.map(c => c.pdf_url), hovertemplate: '%{text}<extra>PDF · click to open</extra>'});
 });
 const histLayout = baseLayout(wrap(D.src_all, fitW('cHist')), {
   yaxis: {type: 'log', title: 'US$', gridcolor: css('--grid'), zeroline: false, tickmode: 'array',
@@ -348,6 +348,10 @@ const histLayout = baseLayout(wrap(D.src_all, fitW('cHist')), {
   showlegend: document.getElementById('cHist').clientWidth >= 600,
 });
 Plotly.newPlot('cHist', hist, histLayout, cfg);
+document.getElementById('cHist').on('plotly_click', e => {
+  const u = e.points[0] && e.points[0].customdata;
+  if (typeof u === 'string' && u) window.open(u, '_blank');
+});
 if (!histLayout.showlegend) {
   const items = hist.map((t, i) => [t, i]).filter(([t]) => t.showlegend !== false), leg = document.getElementById('hLeg');
   leg.innerHTML = items.map(([t], j) => {
@@ -617,7 +621,7 @@ table('tBro', [
   {h: 'Reached PT', k: 'touched_12m', f: pct0}, {h: 'IC 12m', k: 'ic_12m', f: v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2)},
 ], D.brokers);
 const nm = D.xc.filter(x => x.status === 'match').length;
-document.getElementById('xcNote').textContent = `Of ${D.xc.length} PDF-verified calls, Yahoo's history has the same broker and target within ±21 days for ${nm} (${pct0(nm / D.xc.length)}). PDF calls it lacks are added to the scored set.`;
+document.getElementById('xcNote').textContent = `Of ${D.xc.length} PDF-verified calls, Yahoo's history has the same broker and target within ±21 days for ${nm} (${pct0(nm / D.xc.length)}). Matched calls are counted once and drawn as PDF diamonds; PDF calls it lacks are added to the scored set.`;
 table('tXc', [
   {h: 'Date', k: 'date', l: 1}, {h: 'Broker', k: 'broker', l: 1}, {h: 'PDF PT', k: 'pdf_pt', f: usd},
   {h: 'Yahoo PT(s) ±21d', k: 'yf_pt', l: 1}, {h: 'Status', k: 'status', l: 1, f: v => `<span class="chip">${esc(v)}</span>`},

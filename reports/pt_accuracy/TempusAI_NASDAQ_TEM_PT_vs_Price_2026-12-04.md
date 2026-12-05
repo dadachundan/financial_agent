@@ -152,7 +152,7 @@ High: $103.25 on 2025-10-08. Each point below paraphrases the cited note; the nu
 
 ## How reliable is the free yfinance history?
 
-Of the 2 PDF-verified calls, yfinance carries the same broker and target within ±21 days for 2 (100%); 0 show a different target and 0 are missing. PDF calls that yfinance lacks are added to the scored set so nothing verified is dropped.
+Of the 2 PDF-verified calls, yfinance carries the same broker and target within ±21 days for 2 (100%); 0 show a different target and 0 are missing. Matched calls are counted once and drawn as PDF diamonds; PDF calls that yfinance lacks are added, so nothing verified is dropped.
 
 | Date | Broker | PDF PT | yfinance PT(s) ±21d | Status | yfinance lag (days) |
 |---|---|---:|---|---|---:|

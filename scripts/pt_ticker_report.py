@@ -120,6 +120,25 @@ def cross_check(ver: pd.DataFrame, yfc: pd.DataFrame, window: int = 21) -> pd.Da
     return pd.DataFrame(rows)
 
 
+def merge_calls(yfc: pd.DataFrame, ver: pd.DataFrame, window: int = 21) -> pd.DataFrame:
+    """Scored universe: every call once. A PDF call that yfinance also carries (same broker,
+    PT within $0.51, ±window days) replaces that yfinance row, so it is still counted once
+    but is drawn as a PDF diamond that links to its note."""
+    drop, ver = set(), ver.copy()
+    if "prior_pt" not in ver:
+        ver["prior_pt"] = np.nan
+    for i, r in ver.iterrows():
+        same = yfc[(yfc["broker"] == r["broker"]) & ((yfc["date"] - r["date"]).abs().dt.days <= window)
+                   & ((yfc["pt"] - r["pt"]).abs() < 0.51) & ~yfc.index.isin(drop)]
+        if len(same):
+            j = (same["date"] - r["date"]).abs().idxmin()
+            drop.add(j)
+            # keep Yahoo's prior target when the PDF row has none, so raise/cut counts don't change
+            if pd.isna(r["prior_pt"]) and "prior_pt" in yfc and pd.notna(yfc.at[j, "prior_pt"]):
+                ver.at[i, "prior_pt"] = yfc.at[j, "prior_pt"]
+    return pd.concat([yfc.drop(index=list(drop)), ver], ignore_index=True).sort_values("date")
+
+
 # ---------------------------------------------------------------------------
 # Scoring
 # ---------------------------------------------------------------------------
@@ -669,9 +688,7 @@ def main() -> int:
     yfc = load_yf_calls(tk, splits)
     xc = cross_check(ver, yfc)
 
-    # Scored universe: all yfinance calls + PDF calls that yfinance does not already carry.
-    keep_v = ver[xc["status"].values != "match"]
-    calls = pd.concat([yfc, keep_v], ignore_index=True).sort_values("date")
+    calls = merge_calls(yfc, ver)
     sc = score(calls, px, prices)
     sc_ver = score(ver, px, prices)
     sc.to_csv(a.out_dir / f"{slug}_pt_calls_scored_{asof}.csv", index=False)
@@ -816,8 +833,8 @@ def main() -> int:
            f"Of the {len(xc)} PDF-verified calls, yfinance carries the same broker and target within ±21 days "
            f"for {nmatch} ({nmatch / len(xc):.0%}); "
            f"{(xc['status'] == 'different PT').sum()} show a different target and "
-           f"{(xc['status'] == 'not in yfinance').sum()} are missing. PDF calls that yfinance lacks are "
-           f"added to the scored set so nothing verified is dropped.\n",
+           f"{(xc['status'] == 'not in yfinance').sum()} are missing. Matched calls are counted once and drawn as PDF diamonds; PDF calls that "
+           f"yfinance lacks are added, so nothing verified is dropped.\n",
            "| Date | Broker | PDF PT | yfinance PT(s) ±21d | Status | yfinance lag (days) |\n"
            "|---|---|---:|---|---|---:|"]
     for r in xc.itertuples():

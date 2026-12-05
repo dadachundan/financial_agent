@@ -29,6 +29,21 @@ def test_cross_check_statuses():
     assert xc.loc[0, "lag_days"] == 4
 
 
+def test_merge_calls_swaps_matched_yahoo_row_for_pdf_row():
+    ver = pd.DataFrame({"date": pd.to_datetime(["2026-03-05", "2026-03-05", "2026-06-01"]),
+                        "broker": ["Bernstein", "UBS", "Citi"], "pt": [525.0, 475.0, 500.0],
+                        "layer": "PDF-verified"})
+    yfc = pd.DataFrame({"date": pd.to_datetime(["2026-03-09", "2026-03-06", "2026-01-02"]),
+                        "broker": ["Bernstein", "UBS", "Bernstein"], "pt": [525.0, 490.0, 520.0],
+                        "prior_pt": [500.0, np.nan, np.nan], "layer": "yfinance"})
+    m = tr.merge_calls(yfc, ver)
+    assert len(m) == 5  # Bernstein 525 counted once, as the PDF row
+    b = m[(m["broker"] == "Bernstein") & (m["pt"] == 525.0)]
+    assert list(b["layer"]) == ["PDF-verified"]
+    assert b["prior_pt"].iloc[0] == 500.0  # Yahoo's prior target carried over
+    assert (m["layer"] == "yfinance").sum() == 2
+
+
 def _bench(n):
     return {s: _px(np.linspace(100, 110, n)) for s in tr.BENCHES.values()}
 
