@@ -159,7 +159,7 @@ ul.m li{margin:4px 0}
 <div class="grid2">
 <section>
 <h2>Did the stock do what the target said?</h2>
-<div class="ctrls"><span class="trendSw">Show <button data-tr="raw" class="on">Stock's return</button><button data-tr="adj">Stock vs sector</button></span><span>Colour by <button data-cb="year" class="on">Year of the call</button><button data-cb="out">Outcome</button></span></div>
+<div class="ctrls"><span class="trendSw">Show <button data-tr="raw" class="on">Stock's return</button><button data-tr="adj">Stock vs sector</button></span><span>Colour by <button data-cb="year" class="on">Year of the call</button><button data-cb="out">Outcome</button></span><span>Dots <button data-sv="all">Show all</button><button data-sv="none">Hide all</button></span></div>
 <p class="note" id="scatNote"></p>
 <div id="cScat" class="chart sm"></div>
 </section>
@@ -530,7 +530,7 @@ const yearLayout = mode => baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 
 Plotly.newPlot('cYear', yearTraces('raw'), yearLayout('raw'), cfg);
 
 const NOTES = {
-  raw: [`<b>Stock's return:</b> each dot is one broker call with a full year of history; colours show the year it was made, and the legend gives each year's share of calls that beat their target (click a year to hide it, double-click to show only that year). <b>Across:</b> the upside the target implied when it was published. <b>Up:</b> what the stock actually did over the next 12 months. Dots above the dashed line beat the target. ${pct0(O.pos_12m)} of calls were followed by a rise and ${pct0(O.beat_12m)} beat their target${O.pos_12m >= 0.7 ? ' — mostly because the stock was in a long rally, not because brokers were precise' : O.pos_12m <= 0.3 ? ' — the stock was in a long slide, so most calls missed' : ''}. Did bigger upside calls do better? Rank correlation ${ic2(O.ic_12m)} (0 = no link, 1 = perfect order).`,
+  raw: [`<b>Stock's return:</b> each dot is one broker call with a full year of history; colours show the year it was made, and the legend gives each year's share of calls that beat their target (click a year to hide or show it, double-click to show only that year; <b>Hide all</b> then click the years you want). <b>Across:</b> the upside the target implied when it was published. <b>Up:</b> what the stock actually did over the next 12 months. Dots above the dashed line beat the target. ${pct0(O.pos_12m)} of calls were followed by a rise and ${pct0(O.beat_12m)} beat their target${O.pos_12m >= 0.7 ? ' — mostly because the stock was in a long rally, not because brokers were precise' : O.pos_12m <= 0.3 ? ' — the stock was in a long slide, so most calls missed' : ''}. Did bigger upside calls do better? Rank correlation ${ic2(O.ic_12m)} (0 = no link, 1 = perfect order).`,
         `<b>Stock's return:</b> for calls made in each year: the typical (median) upside the targets implied, next to the typical return the stock delivered over the following 12 months. ${MANY ? 'Hover a bar' : 'Under each year'}: how many calls, and how often the stock hit (touched) the target within a year.`],
   adj: [`<b>Stock vs ${SEC}:</b> ${SEC} is the ${esc(SECL)}, an exchange-traded fund holding the stock's sector. Same calls, but each one's return minus ${SEC}'s return over the same 12 months, so a rally or slump that lifted or sank the whole sector is taken out. Above zero = the stock beat ${SEC}. ${pct0(O.beat_sec_12m)} of calls beat ${SEC}. Did bigger upside calls beat the sector by more? Rank correlation ${ic2(O.ic_xs_12m)}; comparing only calls made in the same quarter, ${ic2(O.wq_ic_12m)} (positive in ${pct0(O.wq_pos)} of ${O.wq_n} quarters).`,
         `<b>Stock vs ${SEC}:</b> ${SEC} is the ${esc(SECL)}, a fund holding the stock's sector. The green bar is the stock's 12-month return minus ${SEC}'s over the same months. ${MANY ? 'Hover a bar' : 'Under each year'}, "corr": within each quarter, did calls with more upside beat calls with less (median of that year's quarters; above 0 = yes, — = too few calls).`],
@@ -547,6 +547,11 @@ document.querySelectorAll('.trendSw button').forEach(b => {
   if (b.dataset.tr === 'adj') { b.textContent = `Stock vs its sector fund (${SEC})`; b.title = `${SEC} = ${SECL}, a fund holding the stock's sector. Shows the stock's 12-month return minus ${SEC}'s over the same 12 months, so a market- or sector-wide rally or slump is taken out.`; }
   else { b.textContent = "Stock's return"; b.title = "What the stock itself did in the 12 months after each call, rallies and slumps included."; }
   b.onclick = () => setTrend(b.dataset.tr);
+});
+// Show / hide every group at once (then click legend entries to bring back the years you want).
+document.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => {
+  const g = document.getElementById('cScat'), idx = g.data.map((t, i) => i).filter(i => g.data[i].showlegend !== false);
+  Plotly.restyle(g, {visible: b.dataset.sv === 'all' ? true : 'legendonly'}, idx);
 });
 document.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => {
   colorBy = b.dataset.cb;
