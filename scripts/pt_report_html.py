@@ -57,6 +57,10 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "calls": _records(sc[pd.to_datetime(sc["date"]) >= first],
                           ["date", "broker", "rating", "pt", "layer", "p0", "implied", "ret_3m", "ret_6m",
                            "ret_12m", "xs_sec_12m", "touched_12m", "days_to_touch", "window_complete", "vs_pt_today", "pdf_url"]),
+        # Every call with a full 12 months (no price-window cut), for the scatter — matches the by-year counts.
+        "calls12": _records(sc[sc["ret_12m"].notna()],
+                            ["date", "broker", "rating", "pt", "layer", "p0", "implied", "ret_3m", "ret_6m",
+                             "ret_12m", "xs_sec_12m", "touched_12m", "days_to_touch", "window_complete", "vs_pt_today", "pdf_url"]),
         "ver": _records(sc_ver, ["date", "broker", "rating", "pt", "prior_pt", "p0", "implied", "ret_3m",
                                  "ret_6m", "ret_12m", "days_to_touch", "window_complete", "vs_pt_today",
                                  "pdf_url"]),
@@ -248,7 +252,7 @@ ul.m li{margin:4px 0}
 <div class="grid2">
 <section>
 <h2>Did the stock do what the target said?</h2>
-<div class="ctrls trendSw"><span>Show <button data-tr="raw" class="on">Stock's return</button><button data-tr="adj">Stock vs sector</button></span></div>
+<div class="ctrls"><span class="trendSw">Show <button data-tr="raw" class="on">Stock's return</button><button data-tr="adj">Stock vs sector</button></span><span>Colour by <button data-cb="year" class="on">Year of the call</button><button data-cb="out">Outcome</button></span></div>
 <p class="note" id="scatNote"></p>
 <div id="cScat" class="chart sm"></div>
 </section>
@@ -550,47 +554,60 @@ else {
 // ---------- scatter + by year, each with an own-return / minus-sector switch (synced)
 // Own return ('raw'): the 12-month return. Minus sector ('adj'): the return minus the sector index, and (by year) the
 // same-quarter rank correlation — calls compared only with calls from the same quarter.
-const s12 = D.calls.filter(c => c.ret_12m != null);
+const s12 = D.calls12 || D.calls.filter(c => c.ret_12m != null);
 const SEC = D.sector.short, O = D.o12;
 const SECL = D.sector.label.includes(`(${SEC})`) ? D.sector.label : `${D.sector.label} (${SEC})`;
 const ic2 = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2);
 const sp = v => (v > 0 ? '+' : '') + Math.round(v) + '%';
 const lo = Math.min(-0.6, ...s12.map(c => c.implied)), hi = Math.max(...s12.map(c => c.implied), ...s12.map(c => c.ret_12m)) + .1;
-// Scatter: one dot per call, coloured by outcome (not by year) so the picture reads at a glance.
+// Scatter: one dot per call, coloured by year (default; click a legend year to hide or isolate it) or by outcome.
 const OUT = {
   raw: [['Beat the target', c => c.ret_12m >= c.implied, '--pos'],
         ['Rose, but less than the target', c => c.ret_12m < c.implied && c.ret_12m >= 0, '--cons'],
         ['Fell', c => c.ret_12m < c.implied && c.ret_12m < 0, '--neg']],
   adj: [[`Beat ${SEC}`, c => c.xs_sec_12m >= 0, '--pos'], [`Lagged ${SEC}`, c => c.xs_sec_12m < 0, '--neg']],
 };
+const YRS = [...new Set(s12.map(c => c.date.slice(0, 4)))].sort();
+// Ordered hues, oldest purple → newest red, so any number of years stays distinct and in order.
+const yCol = i => `hsl(${Math.round(265 - 255 * i / Math.max(1, YRS.length - 1))}, 72%, 62%)`;
+let colorBy = 'year';
+const outcome = (mode, c) => OUT[mode].find(([, f]) => f(c))[0];
 const scatTraces = mode => {
   const yv = c => (mode === 'raw' ? c.ret_12m : c.xs_sec_12m) * 100;
-  const groups = OUT[mode].map(([name, f, col]) => {
-    const g = s12.filter(c => (mode === 'raw' || c.xs_sec_12m != null) && f(c));
-    return {x: g.map(c => c.implied * 100), y: g.map(yv), mode: 'markers', type: 'scattergl',
-      name: `${name} (${Math.round(100 * g.length / s12.length)}%)`, marker: {size: 6, opacity: .75, color: css(col)},
-      text: g.map(c => callText(c) + `<br>12m minus ${SEC}: ${pct(c.xs_sec_12m)}`), hovertemplate: '%{text}<extra></extra>'};
-  });
+  const ok = s12.filter(c => mode === 'raw' || c.xs_sec_12m != null);
+  const sets = colorBy === 'year'
+    ? YRS.map((yr, i) => { const g = ok.filter(c => c.date.startsWith(yr)); return [g, `${yr}: ${Math.round(100 * g.filter(c => OUT[mode][0][1](c)).length / (g.length || 1))}% beat (n=${g.length})`, yCol(i)]; })
+    : OUT[mode].map(([name, f, col]) => { const g = ok.filter(f); return [g, `${name} (${Math.round(100 * g.length / ok.length)}%)`, css(col)]; });
+  const groups = sets.filter(([g]) => g.length).map(([g, name, col]) => ({x: g.map(c => c.implied * 100), y: g.map(yv), mode: 'markers', type: 'scattergl',
+      name, marker: {size: 6, opacity: .8, color: col},
+      text: g.map(c => callText(c) + `<br>12m minus ${SEC}: ${pct(c.xs_sec_12m)}<br><b>${outcome(mode, c)}</b>`), hovertemplate: '%{text}<extra></extra>'}));
   return [...groups, {x: [lo*100, hi*100], y: mode === 'raw' ? [lo*100, hi*100] : [0, 0], mode: 'lines', showlegend: false,
     name: mode === 'raw' ? 'Return = implied upside' : `Return = ${SEC}`, line: {dash: 'dash', color: css('--ver'), width: 1.2}, hoverinfo: 'skip'}];
 };
-const scatLayout = mode => baseLayout(wrap(D.src_all, fitW('cScat')), {showlegend: true,
-  legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}},
+const scatLayout0 = mode => baseLayout(wrap(D.src_all, fitW('cScat')), {showlegend: true,
+  legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}, entrywidth: colorBy === 'year' ? 0.5 : 1, entrywidthmode: 'fraction'},
   xaxis: {title: 'Upside the target implied when published (%)', ticksuffix: '%', gridcolor: css('--grid'), zerolinecolor: css('--line')},
   yaxis: {title: mode === 'raw' ? 'What the stock did in the next 12 months (%)' : `12-month return minus ${SEC} (%)`, ticksuffix: '%',
           gridcolor: css('--grid'), zeroline: true, zerolinecolor: css('--line'), zerolinewidth: 1},
-  margin: {l: 64, r: 10, t: 70},
+  margin: {l: 64, r: 10, t: 24 + 21 * (colorBy === 'year' ? Math.ceil(YRS.length / 2) : OUT[mode].length)},
   annotations: mode === 'raw' ? [{x: hi*100*.92, y: hi*100*.92, text: 'return = target', showarrow: false, xanchor: 'right', yanchor: 'bottom',
                                   font: {size: 10, color: css('--ver')}}] : []});
+// Grow the chart with its legend so a long list of years never squeezes the plot.
+const scatLayout = mode => { const L = scatLayout0(mode); L.height = L.margin.t + 330 + L.margin.b;
+  document.getElementById('cScat').style.height = L.height + 'px'; return L; };
 Plotly.newPlot('cScat', scatTraces('raw'), scatLayout('raw'), cfg);
 
 // By year: two bars per year, no second axis. Hit-rate / correlation go in the year label.
 const Y = D.years.filter(y => y.n_12m > 0);
-const yLab = mode => Y.map(y => `<b>${y.group}</b><br>${y.n_12m} call${y.n_12m === 1 ? '' : 's'}<br>` + (mode === 'raw'
-  ? `${y.touched_12m == null ? '–' : Math.round(y.touched_12m * 100) + '%'} hit`
-  : `corr ${ic2(y.wq_ic_12m)}`));
-const bar = (mode, v, name, col) => ({x: yLab(mode), y: v, type: 'bar', name, marker: {color: css(col)},
-  text: v.map(sp), textposition: 'outside', cliponaxis: false, textfont: {size: 11}, hovertemplate: `%{y:.1f}%<extra>${name}</extra>`});
+// More than 7 years: the label is just the year; count and hit rate move to the hover.
+const MANY = Y.length > 7;
+const yInfo = mode => Y.map(y => `${y.n_12m} call${y.n_12m === 1 ? '' : 's'}` + (mode === 'raw'
+  ? ` · ${y.touched_12m == null ? '–' : Math.round(y.touched_12m * 100) + '%'} hit`
+  : ` · corr ${ic2(y.wq_ic_12m)}`));
+const yLab = mode => MANY ? Y.map(y => y.group) : Y.map((y, i) => `<b>${y.group}</b><br>` + yInfo(mode)[i].replace(' · ', '<br>'));
+const bar = (mode, v, name, col) => ({x: yLab(mode), y: v, type: 'bar', name, marker: {color: css(col)}, customdata: yInfo(mode),
+  text: MANY ? null : v.map(sp), textposition: 'outside', cliponaxis: false, textfont: {size: 11},
+  hovertemplate: `%{x}: %{y:.1f}% (%{customdata})<extra>${name}</extra>`});
 const yearTraces = mode => [
   bar(mode, Y.map(y => y.median_implied * 100), 'Upside the targets implied', '--pt'),
   mode === 'raw' ? bar(mode, Y.map(y => y.ret_12m * 100), 'What the stock did (next 12m)', '--cons')
@@ -599,17 +616,17 @@ const yearTraces = mode => [
 // Pad the range so the value labels above/below the bars never touch the year labels.
 const yRange = mode => { const v = yearTraces(mode).flatMap(t => t.y).filter(x => x != null);
   const mx = Math.max(0, ...v), mn = Math.min(0, ...v), pad = 0.18 * (mx - mn || 10); return [mn < 0 ? mn - pad : 0, mx + pad]; };
-const yearLayout = mode => baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 'group', footerPad: 30,
+const yearLayout = mode => baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 'group', footerPad: MANY ? 4 : 30,
   margin: {l: 52, r: 12, t: 40},
   yaxis: {title: 'Median, %', ticksuffix: '%', gridcolor: css('--grid'), zeroline: true, zerolinecolor: css('--line'), range: yRange(mode)},
-  xaxis: {type: 'category', gridcolor: css('--grid'), tickfont: {size: 11}, tickangle: 0, automargin: false}});
+  xaxis: {type: 'category', gridcolor: css('--grid'), tickfont: {size: 11}, tickangle: MANY ? -45 : 0, automargin: false}});
 Plotly.newPlot('cYear', yearTraces('raw'), yearLayout('raw'), cfg);
 
 const NOTES = {
-  raw: [`<b>Stock's return:</b> each dot is one broker call with a full year of history. <b>Across:</b> the upside the target implied when it was published. <b>Up:</b> what the stock actually did over the next 12 months. Dots above the dashed line beat the target. ${pct0(O.pos_12m)} of calls were followed by a rise and ${pct0(O.beat_12m)} beat their target${O.pos_12m >= 0.7 ? ' — mostly because the stock was in a long rally, not because brokers were precise' : O.pos_12m <= 0.3 ? ' — the stock was in a long slide, so most calls missed' : ''}. Did bigger upside calls do better? Rank correlation ${ic2(O.ic_12m)} (0 = no link, 1 = perfect order).`,
-        `<b>Stock's return:</b> for calls made in each year: the typical (median) upside the targets implied, next to the typical return the stock delivered over the following 12 months. Under each year: how many calls, and how often the stock hit (touched) the target within a year.`],
-  adj: [`<b>Stock vs ${SEC}:</b> same calls, but the stock's return minus the ${esc(SECL)}, so a sector-wide rally or slump is taken out. Above zero = the stock beat ${SEC}. ${pct0(O.beat_sec_12m)} of calls beat ${SEC}. Did bigger upside calls beat the sector by more? Rank correlation ${ic2(O.ic_xs_12m)}; comparing only calls made in the same quarter, ${ic2(O.wq_ic_12m)} (positive in ${pct0(O.wq_pos)} of ${O.wq_n} quarters).`,
-        `<b>Stock vs ${SEC}:</b> same as "Stock's return", but the green bar is the stock's 12-month return minus ${SEC}. Under each year, "corr": within each quarter, did calls with more upside beat calls with less (median of that year's quarters; above 0 = yes, — = too few calls).`],
+  raw: [`<b>Stock's return:</b> each dot is one broker call with a full year of history; colours show the year it was made, and the legend gives each year's share of calls that beat their target (click a year to hide it, double-click to show only that year). <b>Across:</b> the upside the target implied when it was published. <b>Up:</b> what the stock actually did over the next 12 months. Dots above the dashed line beat the target. ${pct0(O.pos_12m)} of calls were followed by a rise and ${pct0(O.beat_12m)} beat their target${O.pos_12m >= 0.7 ? ' — mostly because the stock was in a long rally, not because brokers were precise' : O.pos_12m <= 0.3 ? ' — the stock was in a long slide, so most calls missed' : ''}. Did bigger upside calls do better? Rank correlation ${ic2(O.ic_12m)} (0 = no link, 1 = perfect order).`,
+        `<b>Stock's return:</b> for calls made in each year: the typical (median) upside the targets implied, next to the typical return the stock delivered over the following 12 months. ${MANY ? 'Hover a bar' : 'Under each year'}: how many calls, and how often the stock hit (touched) the target within a year.`],
+  adj: [`<b>Stock vs ${SEC}:</b> ${SEC} is the ${esc(SECL)}, an exchange-traded fund holding the stock's sector. Same calls, but each one's return minus ${SEC}'s return over the same 12 months, so a rally or slump that lifted or sank the whole sector is taken out. Above zero = the stock beat ${SEC}. ${pct0(O.beat_sec_12m)} of calls beat ${SEC}. Did bigger upside calls beat the sector by more? Rank correlation ${ic2(O.ic_xs_12m)}; comparing only calls made in the same quarter, ${ic2(O.wq_ic_12m)} (positive in ${pct0(O.wq_pos)} of ${O.wq_n} quarters).`,
+        `<b>Stock vs ${SEC}:</b> ${SEC} is the ${esc(SECL)}, a fund holding the stock's sector. The green bar is the stock's 12-month return minus ${SEC}'s over the same months. ${MANY ? 'Hover a bar' : 'Under each year'}, "corr": within each quarter, did calls with more upside beat calls with less (median of that year's quarters; above 0 = yes, — = too few calls).`],
 };
 function setTrend(mode) {
   document.querySelectorAll('.trendSw button').forEach(b => b.classList.toggle('on', b.dataset.tr === mode));
@@ -620,9 +637,15 @@ function setTrend(mode) {
 }
 // Button text names the sector fund, with a hover explanation of each view.
 document.querySelectorAll('.trendSw button').forEach(b => {
-  if (b.dataset.tr === 'adj') { b.textContent = `Stock vs ${SEC}`; b.title = `The stock's 12-month return minus the ${D.sector.label} over the same 12 months, so a market- or sector-wide rally or slump is taken out.`; }
+  if (b.dataset.tr === 'adj') { b.textContent = `Stock vs its sector fund (${SEC})`; b.title = `${SEC} = ${SECL}, a fund holding the stock's sector. Shows the stock's 12-month return minus ${SEC}'s over the same 12 months, so a market- or sector-wide rally or slump is taken out.`; }
   else { b.textContent = "Stock's return"; b.title = "What the stock itself did in the 12 months after each call, rallies and slumps included."; }
   b.onclick = () => setTrend(b.dataset.tr);
+});
+document.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => {
+  colorBy = b.dataset.cb;
+  document.querySelectorAll('[data-cb]').forEach(x => x.classList.toggle('on', x === b));
+  const mode = document.querySelector('.trendSw button.on').dataset.tr;
+  Plotly.react('cScat', scatTraces(mode), scatLayout(mode), cfg);
 });
 setTrend('raw');
 
