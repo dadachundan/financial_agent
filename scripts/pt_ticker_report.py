@@ -467,6 +467,31 @@ def pct(v, signed=True):
     return f"{v*100:+.1f}%" if signed else f"{v*100:.0f}%"
 
 
+def _src_link(it: dict) -> str:
+    return f"[{it['label']}]({it.get('pdf_url') or it.get('url')})"
+
+
+def events_md(ev: dict | None) -> list[str]:
+    """Curated 'why the stock moved' timeline: each item cites the broker PDF it came from."""
+    if not ev:
+        return []
+    pk = ev.get("peak") or {}
+    out = [f"## {ev['title']}\n"]
+    if pk:
+        out.append(f"High: ${pk['price']:,.2f} on {pk['date']}. Each point below paraphrases the cited note; "
+                   "the numbers appear in that source.\n")
+    for e in ev["events"]:
+        head = f"**{e['date']} — {e['title']}**" + (f" ({e['price_note']})" if e.get("price_note") else "")
+        out.append(head + "\n")
+        out += [f"- {it['text']} ({_src_link(it)})" for it in e["items"]]
+        out.append("")
+    bp = ev.get("before_peak")
+    if bp:
+        out += ["### Were these risks visible before the high?\n", bp["summary"] + "\n",
+                *[f"- {it['text']} ({_src_link(it)})" for it in bp["items"]], ""]
+    return out
+
+
 def behaviour_md(fol: dict, abv: dict, tk: str, cons_gap: float) -> list[str]:
     """'How the targets behave' section: do they follow the price, and how far above it do they sit."""
     up, dn = fol["rows"]
@@ -531,6 +556,9 @@ def main() -> int:
     ap.add_argument("--name", required=True)
     ap.add_argument("--slug", required=True, help="e.g. Broadcom_NASDAQ_AVGO (English name first)")
     ap.add_argument("--verified", type=Path, required=True)
+    ap.add_argument("--events", type=Path, default=None,
+                    help="Optional curated JSON of dated events with broker-PDF citations "
+                         "('why the stock moved'); rendered as a timeline section")
     ap.add_argument("--asof", default=date.today().isoformat())
     ap.add_argument("--out-dir", type=Path, default=ROOT / "reports" / "pt_accuracy")
     a = ap.parse_args()
@@ -539,6 +567,7 @@ def main() -> int:
     (a.out_dir / "charts").mkdir(parents=True, exist_ok=True)
 
     ver = load_verified(a.verified)
+    events = json.loads(a.events.read_text()) if a.events else None
     prices, splits = load_prices(tk, "2011-06-01", (pd.Timestamp(asof) + pd.Timedelta(days=1)).date().isoformat())
     px = prices[tk]
     yfc = load_yf_calls(tk, splits)
@@ -677,6 +706,7 @@ def main() -> int:
     md += ["\nEach date links to the broker PDF in the local library; the target and prior target "
            "were string-matched on the PDF's first pages (cover box, \"price target\" or \"target price\" "
            "sentence; OCR for image-only PDFs).\n",
+           *events_md(events),
            "## How reliable is the free yfinance history?\n",
            f"Of the {len(xc)} PDF-verified calls, yfinance carries the same broker and target within ±21 days "
            f"for {nmatch} ({nmatch / len(xc):.0%}); "
@@ -718,7 +748,7 @@ def main() -> int:
     html_path.write_text(build_html(
         ticker=tk, name=a.name, asof=asof, px=px, sc=sc, sc_ver=sc_ver, cons=cons, overall12=o12,
         by_year=by_year, brokers=bro, xc=xc, dropped=DROPPED, src_all=src, src_ver=src_ver, kpi=kpi,
-        cohorts=coh, revisions=rev, peak=pk, colors=bcol, follow=fol, above=abv,
+        cohorts=coh, revisions=rev, peak=pk, colors=bcol, follow=fol, above=abv, events=events,
         cons_gap=float(latest.consensus_pt / last - 1)),
         encoding="utf-8")
     print(f"HTML: {html_path}")

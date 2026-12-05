@@ -1,0 +1,187 @@
+{
+ "ticker": "AVGO",
+ "title": "Why the stock fell after the June 2026 high — what the broker notes said",
+ "peak": {
+  "date": "2026-06-02",
+  "price": 481.57
+ },
+ "note": "Curated by reading each broker PDF (first pages; OCR for image-only notes). Numbers in each item appear in the cited source.",
+ "events": [
+  {
+   "date": "2026-06-03",
+   "title": "FQ2 results: guidance below what investors expected",
+   "price_note": "after-hours $413.21 vs the $479.23 close",
+   "items": [
+    {
+     "text": "July-quarter AI sales guided to $16.0B vs consensus $16.3B; gross margin guided down 300bp to 74.0% vs consensus 76.8% as custom-chip mix rises. After hours the stock was at $413.21; Citi held its $500 target and called the pullback a buying opportunity.",
+     "label": "Citi, 2026-06-03",
+     "file_id": "184155215151152",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/184155215151152/Citi-Broadcom%20Inc%20%28AVGO.O%29%20Buyers%20of%20Pullback%3B%20Improved%20AI%20Visibility%20into%202028-260603.pdf"
+    },
+    {
+     "text": "Broadcom reiterated rather than raised its FY27 $100B AI guidance and the stock took a hit after hours; Bernstein lowered its multiple from 30x to 25x while raising its target to $550 (from $525) and expected the shares to pause for a couple of quarters.",
+     "label": "Bernstein, 2026-06-04",
+     "file_id": "415288425488488",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/415288425488488/Bernstein-Broadcom%20Inc%EF%BC%88AVGO.US%EF%BC%89Broadcom%20%EF%BC%88AVGO%EF%BC%89%EF%BC%9A%20FQ226%20recap~Wait%20for%20it...-260604.pdf"
+    },
+    {
+     "text": "Morgan Stanley: very strong results against even higher expectations; buy-side talk of \"above $150 bn\" next year. Target raised from $485 to $502.",
+     "label": "Morgan Stanley, 2026-06-04",
+     "file_id": "812488522258422",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812488522258422/MS-Broadcom%20Inc.%20-%20North%20America%20Expectations%20miss%20amid%20very%20strong%20demand-260604.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-06-16",
+   "title": "Reports that Google's next TPU was delayed or moving to MediaTek",
+   "price_note": "$376.71",
+   "items": [
+    {
+     "text": "Sell-side, Asian supply-chain and press reports said the Google TPU v9 2nm program was delayed or cancelled; J.P. Morgan called it noise (no delays, Broadcom ahead of Google's MediaTek-built design) with the stock at $376.71, and set a $580 target.",
+     "label": "J.P. Morgan, 2026-06-16",
+     "file_id": "214522118552541",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/214522118552541/JPM-Broadcom%20Inc%20Ignore%20The%20Noise%20-%20TPU%20v9%202nm%20ASIC%20Program%20On%20Track%20For%20CY28%20Ramp%20-%20NO%20Delays%3B%20Secures%20Next%20Four%20Generations%20of%20TPU%20%28And%20Increasing%20Revenues%29%20On%20Prior%20GOOG-AVGO%20Five-Year%20Agreement-260616.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-14",
+   "title": "Google TPU share debate becomes the main overhang",
+   "price_note": "$384.05",
+   "items": [
+    {
+     "text": "Morgan Stanley called the MediaTek-vs-Broadcom share debate on Google TPU the most persistent overhang; bears argued for 50% share or displacement, Morgan Stanley expects ~80% share. Close $384.05.",
+     "label": "Morgan Stanley, 2026-07-14",
+     "file_id": "181282245822542",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181282245822542/Morgan%20Stanley-Broadcom%20Inc.%EF%BC%88AVGO.US%EF%BC%89In%20Defense%20of%20AVGO%E2%80%99s%20ASIC%20Share-260714.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-08-05",
+   "title": "Customer-financing exposure",
+   "price_note": "",
+   "items": [
+    {
+     "text": "Broadcom's AI XPV platform with Apollo and Blackstone funded a ~$35bn first tranche for an AI lab with residual-value support from Broadcom; Morgan Stanley's credit team put Broadcom's theoretical maximum exposure at more than ~$300bn if later tranches look alike, and noted AVGO 10Y bonds had widened ~25bp.",
+     "label": "Morgan Stanley Credit, 2026-08-05",
+     "file_id": "814514488551482",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814514488551482/Morgan%20Stanley-AVGO%20Credit%EF%BC%9A%20TPUs%EF%BC%8C%20Take%20Two%EF%BC%9F-260805.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-08-24",
+   "title": "UBS trims FY27 AI revenue and cuts its target",
+   "price_note": "",
+   "items": [
+    {
+     "text": "UBS cut ~$5B from its F2027 AI revenue (now ~$130B) after checks showed TPU units too high (6.4MM in CY27), tied the ramp to powered-shell readiness rather than chip supply, and lowered its target from $485 to $470.",
+     "label": "UBS, 2026-08-24",
+     "file_id": "814885585124522",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814885585124522/UBS-US%20Semiconductors%20and%20Semi%20Equipment%20SemiBytes-AVGO%20Preview-Financing%2C%20NVDA%27s%20Push%20To%20Vertical%20Integration%2C%20Terafab%20Update-260824.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-03",
+   "title": "FQ3 results: a modest FY27 raise",
+   "price_note": "",
+   "items": [
+    {
+     "text": "FY27 AI outlook raised to ~$115B from $100B, FY28 seen at $230B; bears point to Google diversification and an outlook concentrated on Anthropic and OpenAI (10 GW and 5 GW of FY28 demand). Bernstein raised its target to $575 (from $550).",
+     "label": "Bernstein, 2026-09-03",
+     "file_id": "181555841425542",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181555841425542/Bernstein-Broadcom%20%28AVGO%29%20FQ326%20recap%20-%20An%20AI%20double-double%20%28animal%20style...%29-260903.pdf"
+    },
+    {
+     "text": "Several brokers whose notes are not in the library cut targets on 3–4 September: Evercore ISI $582→$578, TD Cowen $500→$475, Truist $550→$520, DA Davidson $400→$350.",
+     "label": "Yahoo Finance analyst history",
+     "url": "https://finance.yahoo.com/quote/AVGO/analysis/"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-02",
+   "title": "Investors question the TPU program and customer financing",
+   "price_note": "US$343.64",
+   "items": [
+    {
+     "text": "After a call with management, UBS (stock at US$343.64, 52-week high US$481.57) reported Broadcom saying it \"sells chips, not financial products\": no direct financing, residual-value guarantees only on select tranches; UBS held $470.",
+     "label": "UBS, 2026-10-02",
+     "file_id": "214821181222411",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/214821181222411/UBS-Broadcom%20Inc.%EF%BC%88AVGO.US%EF%BC%89Highlights%20From%20Virtual%20NDR%20Call%20With%20Mgmt-261002.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-26",
+   "title": "$63bn Anthropic financing deal",
+   "price_note": "USD329.17",
+   "items": [
+    {
+     "text": "A USD63bn SPV financing buys Broadcom XPUs and networking to lease to Anthropic, with Broadcom's residual-value support peaking at USD43bn; HSBC (stock at USD329.17) kept Buy and a USD560 target.",
+     "label": "HSBC, 2026-10-27",
+     "file_id": "814812851485282",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814812851485282/HSBC-Broadcom%20Inc%20%EF%BC%88AVGO.US%EF%BC%89USD63bn%20financing%20deal%20for%20Anthropic%20to%20deploy%20Broadcom%E2%80%99s%20AI%20compute-261027.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-18",
+   "title": "Goldman cuts on valuation, not earnings",
+   "price_note": "",
+   "items": [
+    {
+     "text": "Goldman lowered its target from $540 to $460 at 25X (down from 30X on lower peer multiples) its normalized EPS of $18.00 (unchanged). Concerns: durability of AI spending, FY28 land/power/shell limits, funding for emerging hyperscalers (~6.3GW of ~10GW FY27 deployments; ~75% of FY28) and MediaTek competition.",
+     "label": "Goldman Sachs, 2026-11-18",
+     "file_id": "181428141521222",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181428141521222/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%203Q%20Preview%EF%BC%9A%20Expect%20modest%20upside%EF%BC%8C%20with%20focus%20on%20AI%20revenue%20outlook%EF%BC%8C%20datacenter%20visibility%EF%BC%8C%20and%20ASIC%20competition-261118.pdf"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "title": "Morgan Stanley makes AVGO a Top Pick, flags data-center limits",
+   "price_note": "",
+   "items": [
+    {
+     "text": "Checks point to strong near-term demand; the biggest risk is land, power and shell constraints overtaking chip constraints, with state governments slowing data-center construction and a BIS ruling adding permitting delays.",
+     "label": "Morgan Stanley, 2026-11-30",
+     "file_id": "814288282452812",
+     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814288282452812/MS-%E5%8D%8A%E5%AF%BC%E4%BD%93-AI%E5%8D%8A%E5%AF%BC%E4%BD%93%E7%8E%B0%E7%8A%B6%E6%A0%B8%E6%9F%A5-AVGO%E4%B8%8A%E8%B0%83%E9%A6%96%E9%80%89.pdf"
+    }
+   ]
+  }
+ ],
+ "before_peak": {
+  "summary": "Some of these risks were already named before the June high but treated as tail risks; others only appeared after it. In the first four pages of the 24 PDF-verified notes with a text layer dated up to 2 June 2026, none mentions land, power or powered-shell constraints; after the high, 5 of 11 such notes do, as do the two image-only UBS and Goldman notes from October and November once OCR'd. Broadcom's customer-financing platform was announced on 9 June.",
+  "items": [
+   {
+    "text": "Google/MediaTek share: Morgan Stanley called it a persistent bear argument but a tail risk, not base case, and the concerns overblown.",
+    "label": "Morgan Stanley, 2026-02-03",
+    "file_id": "184428515258212",
+    "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/184428515258212/Morgan%20Stanley-Broadcom%20Inc.%EF%BC%88AVGO.US%EF%BC%89AVGO%20FAQ%EF%BC%9A%20What%20will%20it%20take%20for%20the%20stock%20to%20outperform%EF%BC%9F-260203.pdf"
+   },
+   {
+    "text": "J.P. Morgan saw an 18 month+ lead over Google's in-house design and 95%+ of the 6-7M Google TPU units in CY27 on Broadcom silicon.",
+    "label": "J.P. Morgan, 2026-01-25",
+    "file_id": "585524212515484",
+    "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/585524212515484/J.P.%20Morgan-Broadcom%20Inc%EF%BC%88AVGO.US%EF%BC%89Google%20TPU%20Outlook%20Getting%20Stronger%20FY26%20And%20FY27%EF%BC%9B%2018%20Month%20Lead%20Implies%20Shrinking%20Negligible%20Volumes%20For%20COT%20Initiatives%EF%BC%9B%20Reit%20OW-260125.pdf"
+   },
+   {
+    "text": "High expectations: going into the June print Morgan Stanley wrote that expectations were high, and raised its target from $470 to $485.",
+    "label": "Morgan Stanley, 2026-05-31",
+    "file_id": "585412584454154",
+    "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/585412584454154/MS-Semiconductors%20Weekly%20Earnings%20Week%207%20AVGO%20Preview-260531.pdf"
+   },
+   {
+    "text": "The financing platform with Apollo and Blackstone was announced on June 9, 2026; Morgan Stanley discloses that it acted as advisor to Broadcom on it.",
+    "label": "Morgan Stanley Credit, 2026-08-05",
+    "file_id": "814514488551482",
+    "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814514488551482/Morgan%20Stanley-AVGO%20Credit%EF%BC%9A%20TPUs%EF%BC%8C%20Take%20Two%EF%BC%9F-260805.pdf"
+   }
+  ]
+ }
+}

@@ -48,7 +48,7 @@ def _records(df: pd.DataFrame, cols) -> list[dict]:
 
 def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, brokers, xc,
                dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None, colors=None,
-               follow=None, above=None, cons_gap=None) -> str:
+               follow=None, above=None, cons_gap=None, events=None) -> str:
     first = max(px.index.min(), cons["month"].min())
     p = px.loc[first:]
     payload = {
@@ -78,6 +78,7 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "abv": _deep(above or {}),
         "impl": [round(float(x), 4) for x in sc["implied"]],
         "cons_gap": _clean(cons_gap),
+        "ev": events or None,
     }
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(f"{name} Targets vs Price")
@@ -117,7 +118,13 @@ section p.note{color:var(--muted);font-size:13.5px;margin:0 0 10px;max-width:900
 .chart.sm{height:430px}
 .chart.xs{height:360px}
 section h3{font-size:14.5px;margin:10px 0 4px}
-.grid2.inner{gap:28px}.grid2>*{min-width:0}
+.grid2.inner{gap:28px}
+ol.tl{list-style:none;margin:8px 0 6px;padding:0 0 0 18px;border-left:2px solid var(--line)}
+ol.tl>li{position:relative;margin:0 0 16px;padding-left:10px}
+ol.tl>li .n{position:absolute;left:-31px;top:0;width:22px;height:22px;border-radius:50%;background:var(--ver);color:#111;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ol.tl .d{color:var(--muted);font-size:12.5px}ol.tl .t{font-weight:600;margin:1px 0 4px}
+ol.tl ul{margin:0;padding-left:16px;font-size:13.5px}ol.tl ul li{margin:3px 0}
+a.src{font-size:12px;white-space:nowrap}.grid2>*{min-width:0}
 .tw{overflow-x:auto;margin:6px 0 10px}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -192,6 +199,15 @@ ul.m li{margin:4px 0}
 <p class="note">Each step is one broker's target over time. Click a dot to open the broker PDF in the local library.</p>
 <div id="cVer" class="chart"></div>
 <div class="tw"><table id="tVer"></table></div>
+</section>
+
+<section id="sEv">
+<h2 id="evTitle"></h2>
+<p class="note" id="evNote"></p>
+<ol class="tl" id="evList"></ol>
+<h3 id="bpTitle">Were these risks visible before the high?</h3>
+<p class="note" id="bpNote"></p>
+<ul class="m" id="bpList"></ul>
 </section>
 
 <div class="grid2">
@@ -367,7 +383,30 @@ const verTr = [{x: D.price.d.slice(pi), y: D.price.c.slice(pi), name: `${D.ticke
     hovertemplate: '%{text}<extra></extra>'});
 });
 Plotly.newPlot('cVer', verTr, baseLayout(wrap(D.src_ver, fitW('cVer')), {yaxis: {title: 'US$', gridcolor: css('--grid'), zeroline: false}, xaxis: {range: [vStart, lastD], gridcolor: css('--grid')}}), cfg);
-document.getElementById('cVer').on('plotly_click', e => { const u = e.points[0].customdata; if (u) window.open(u, '_blank'); });
+document.getElementById('cVer').on('plotly_click', e => { const u = e.points[0].customdata; if (typeof u === 'string' && u.startsWith('http')) window.open(u, '_blank'); });
+
+// ---------- why the stock moved (curated events, each point cites its broker PDF)
+if (!D.ev) document.getElementById('sEv').remove();
+else {
+  const E = D.ev, srcA = it => `<a class="src" href="${esc(it.pdf_url || it.url)}" target="_blank">${esc(it.label)}</a>`;
+  document.getElementById('evTitle').textContent = E.title;
+  document.getElementById('evNote').innerHTML = (E.peak ? `High: <b>${usd(E.peak.price)}</b> on ${E.peak.date}. ` : '') +
+    'Each point paraphrases the linked broker note; the numbers appear in that source. The numbered markers match the circles on the chart above.';
+  document.getElementById('evList').innerHTML = E.events.map((e, i) =>
+    `<li><span class="n">${i + 1}</span><div class="d">${e.date}${e.price_note ? ' · ' + esc(e.price_note) : ''}</div><div class="t">${esc(e.title)}</div>` +
+    `<ul>${e.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('')}</ul></li>`).join('');
+  if (E.before_peak) {
+    document.getElementById('bpNote').textContent = E.before_peak.summary;
+    document.getElementById('bpList').innerHTML = E.before_peak.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('');
+  } else { ['bpTitle', 'bpNote', 'bpList'].forEach(id => document.getElementById(id).remove()); }
+  // Numbered markers on the verified-targets chart at each event's close.
+  const closeOn = d => { let j = D.price.d.findIndex(x => x > d); j = j < 0 ? D.price.d.length - 1 : Math.max(0, j - 1); return [D.price.d[j], D.price.c[j]]; };
+  const pts = E.events.map((e, i) => [...closeOn(e.date), i + 1, e.title]);
+  Plotly.addTraces('cVer', {x: pts.map(p => p[0]), y: pts.map(p => p[1]), mode: 'markers+text', name: 'Events (see list below)',
+    text: pts.map(p => String(p[2])), textposition: 'middle center', textfont: {size: 10, color: '#111'},
+    marker: {size: 18, color: css('--ver'), line: {width: 1, color: css('--panel')}},
+    customdata: pts.map(p => p[3]), hovertemplate: '%{x}: %{customdata}<extra>event %{text}</extra>'});
+}
 
 // ---------- scatter
 const s12 = D.calls.filter(c => c.ret_12m != null);
