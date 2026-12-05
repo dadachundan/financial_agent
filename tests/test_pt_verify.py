@@ -51,3 +51,17 @@ def test_set_sector_updates_benchmarks():
         assert tr.SECTOR["short"] == "XBI"
     finally:
         tr.set_sector(old["sym"], old["label"], old["short"])
+
+
+def test_framing_md_renders_cited_cells():
+    fr = {"title": "How X's framing changed", "summary": "s",
+          "columns": ["Before", "After"],
+          "rows": [{"concern": "Power", "cells": [
+              {"stance": "absent", "text": "Not in the notes.", "sources": []},
+              {"stance": "concern", "text": "Cited for the cut.",
+               "sources": [{"label": "GS, 2026-11-18", "pdf_url": "http://h/zsxq/pdf/1/a.pdf"}]}]}]}
+    md = "\n".join(tr.framing_md(fr))
+    assert "### How X's framing changed" in md
+    assert "| Concern | Before | After |" in md
+    assert "**stated concern:** Cited for the cut. ([GS, 2026-11-18](http://h/zsxq/pdf/1/a.pdf))" in md
+    assert tr.framing_md(None) == []

@@ -183,5 +183,216 @@
     "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814514488551482/Morgan%20Stanley-AVGO%20Credit%EF%BC%9A%20TPUs%EF%BC%8C%20Take%20Two%EF%BC%9F-260805.pdf"
    }
   ]
+ },
+ "framing": {
+  "title": "How Goldman's framing changed",
+  "broker": "Goldman Sachs",
+  "summary": "Goldman's 13 Broadcom notes from August 2025 to November 2026, searched for each concern it gave for the 18 November cut. Before the high each one was in the standard risk list, absent, or described as a strength; it became a stated concern only after the stock had fallen. Absence from a note's text does not prove the analysts were not thinking about it.",
+  "columns": [
+   "Before the high (Aug 2025 – Jun 2026)",
+   "After the drop (Aug – Sep 2026)",
+   "The cut (2026-11-18)"
+  ],
+  "rows": [
+   {
+    "concern": "Durability of AI spending",
+    "cells": [
+     {
+      "stance": "risk list",
+      "text": "Only as item (1) of the standard downside-risk list printed on every note: a slowdown in AI infrastructure spending.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2025-08-13",
+        "file_id": "812542418454582",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812542418454582/GS--%E9%AB%98%E9%80%9A%E5%85%AC%E5%8F%B8%EF%BC%88AVGO%EF%BC%89_%203%E5%AD%A3%E5%BA%A6%E9%A2%84%E8%A7%88_%20%E9%A2%84%E8%AE%A1%E5%AD%A3%E5%BA%A6%E4%B8%9A%E7%BB%A9%E5%92%8C%E6%8C%87%E5%BC%95%E5%B0%86%E4%B8%8E%E5%89%8D%E4%B8%80%E4%B8%AA%E5%AD%A3%E5%BA%A6%E6%8C%81%E5%B9%B3%EF%BC%9B%E8%82%A1%E7%A5%A8%E8%B5%B0%E5%8A%BF%E5%8F%96%E5%86%B3%E4%BA%8E2026%E5%B9%B4%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%96%B9%E9%9D%A2%E7%9A%84%E8%AF%84%E8%AE%BA..pdf"
+       },
+       {
+        "label": "Goldman Sachs, 2026-06-03",
+        "file_id": "184155215151812",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/184155215151812/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%20Strong%20AI%20revenue%20momentum%20for%202027%EF%BC%8C%20despite%20modest%20near~term%20shortfall%20relative%20to%20elevated%20expectations-260603.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "risk list",
+      "text": "Same standard list; not discussed in the text.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-08-18",
+        "file_id": "181528242254522",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181528242254522/Goldman%20Sachs-Broadcom%20Inc.%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A2Q%20Preview%EF%BC%9AExpect%20solid%20guidance%EF%BC%8Cwith%20focus%20on%20FY27%20AI%20revenue%20and%20ASIC%20competition-260818.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "concern",
+      "text": "Headline: investors reassess the durability of AI infrastructure spending.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-11-18",
+        "file_id": "181428141521222",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181428141521222/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%203Q%20Preview%EF%BC%9A%20Expect%20modest%20upside%EF%BC%8C%20with%20focus%20on%20AI%20revenue%20outlook%EF%BC%8C%20datacenter%20visibility%EF%BC%8C%20and%20ASIC%20competition-261118.pdf"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "concern": "MediaTek competition",
+    "cells": [
+     {
+      "stance": "absent",
+      "text": "In none of Goldman's notes up to the 2026-06-03 results note (other brokers raised it and played it down).",
+      "sources": []
+     },
+     {
+      "stance": "neutral",
+      "text": "First appears 2026-08-18 as a topic investors will focus on; on 2026-09-02 Broadcom ships TPU V8I ahead of MediaTek's V8T and expects to keep majority share.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-08-18",
+        "file_id": "181528242254522",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181528242254522/Goldman%20Sachs-Broadcom%20Inc.%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A2Q%20Preview%EF%BC%9AExpect%20solid%20guidance%EF%BC%8Cwith%20focus%20on%20FY27%20AI%20revenue%20and%20ASIC%20competition-260818.pdf"
+       },
+       {
+        "label": "Goldman Sachs, 2026-09-02",
+        "file_id": "584111828244424",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/584111828244424/Goldman%20Sachs-Broadcom%20%28AVGO%29%20Strong%20AI%20Revenue%20Forecast%20Through%202028%20Should%20Drive%20Stock%20Higher-260902.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "concern",
+      "text": "Listed among the items behind the cut: incremental competition from MediaTek and others.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-11-18",
+        "file_id": "181428141521222",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181428141521222/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%203Q%20Preview%EF%BC%9A%20Expect%20modest%20upside%EF%BC%8C%20with%20focus%20on%20AI%20revenue%20outlook%EF%BC%8C%20datacenter%20visibility%EF%BC%8C%20and%20ASIC%20competition-261118.pdf"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "concern": "Land / power / shell limits",
+    "cells": [
+     {
+      "stance": "absent",
+      "text": "Gigawatts appear only as demand — FY27 AI revenue well above $100bn across up to 10GW.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-03-04",
+        "file_id": "812225452244522",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812225452244522/GS-Broadcom%20Inc.%20%28AVGO%29-Very%20strong%20guidance%20and%20commentary%20on%20key%20debates%20should%20drive%20stock%20higher%20-%20Buy-260304.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "neutral",
+      "text": "2026-08-18: FY27 datacenter availability (land, power, shell) will drive Street estimates. 2026-09-08: Broadcom calls land, power and facility buildouts the primary bottleneck; target kept at $540.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-08-18",
+        "file_id": "181528242254522",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181528242254522/Goldman%20Sachs-Broadcom%20Inc.%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A2Q%20Preview%EF%BC%9AExpect%20solid%20guidance%EF%BC%8Cwith%20focus%20on%20FY27%20AI%20revenue%20and%20ASIC%20competition-260818.pdf"
+       },
+       {
+        "label": "Goldman Sachs, 2026-09-08",
+        "file_id": "814882142811542",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814882142811542/Goldman%20Sachs-Broadcom%20Inc.%20%28AVGO%29%20Communacopia%20%2B%20Technology%202026%20%E2%80%94%20Key%20Takeaways-260908.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "concern",
+      "text": "FY28 land, power and shell constraints cited as a reason investors reassess AI spending.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-11-18",
+        "file_id": "181428141521222",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181428141521222/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%203Q%20Preview%EF%BC%9A%20Expect%20modest%20upside%EF%BC%8C%20with%20focus%20on%20AI%20revenue%20outlook%EF%BC%8C%20datacenter%20visibility%EF%BC%8C%20and%20ASIC%20competition-261118.pdf"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "concern": "Funding for emerging hyperscalers",
+    "cells": [
+     {
+      "stance": "positive",
+      "text": "2025-10-13, OpenAI 10GW deal: financing terms were not disclosed, but Goldman said the deal underscores Broadcom's technology position.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2025-10-13",
+        "file_id": "212851554142411",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/212851554142411/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89Partnership%20with%20OpenAI%20reinforces%20Broadcom%E2%80%99s%20technology%20advantage%20in%20custom%20silicon-251013.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "positive",
+      "text": "2026-09-08: the $35bn XPV partnership funds more than 20GW of compute while minimizing balance-sheet risk.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-09-08",
+        "file_id": "814882142811542",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/814882142811542/Goldman%20Sachs-Broadcom%20Inc.%20%28AVGO%29%20Communacopia%20%2B%20Technology%202026%20%E2%80%94%20Key%20Takeaways-260908.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "concern",
+      "text": "Emerging hyperscalers are ~6.3GW of Broadcom's ~10GW FY27 deployments; external funding is a key investor concern.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-11-18",
+        "file_id": "181428141521222",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181428141521222/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%203Q%20Preview%EF%BC%9A%20Expect%20modest%20upside%EF%BC%8C%20with%20focus%20on%20AI%20revenue%20outlook%EF%BC%8C%20datacenter%20visibility%EF%BC%8C%20and%20ASIC%20competition-261118.pdf"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "concern": "Valuation multiple",
+    "cells": [
+     {
+      "stance": "neutral",
+      "text": "2026-03-04: multiple cut to 30X from 38X on lower peer multiples while EPS rose to $16; target raised to $480.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-03-04",
+        "file_id": "812225452244522",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/812225452244522/GS-Broadcom%20Inc.%20%28AVGO%29-Very%20strong%20guidance%20and%20commentary%20on%20key%20debates%20should%20drive%20stock%20higher%20-%20Buy-260304.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "neutral",
+      "text": "30X (unchanged) on $18 EPS; target $540.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-09-02",
+        "file_id": "584111828244424",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/584111828244424/Goldman%20Sachs-Broadcom%20%28AVGO%29%20Strong%20AI%20Revenue%20Forecast%20Through%202028%20Should%20Drive%20Stock%20Higher-260902.pdf"
+       }
+      ]
+     },
+     {
+      "stance": "concern",
+      "text": "25X (from 30X) on unchanged $18.00 EPS; target $540 → $460.",
+      "sources": [
+       {
+        "label": "Goldman Sachs, 2026-11-18",
+        "file_id": "181428141521222",
+        "pdf_url": "http://xs-macbook-air.local:5001/zsxq/pdf/181428141521222/Goldman%20Sachs-Broadcom%20Inc.%20%EF%BC%88AVGO.US%EF%BC%89%EF%BC%9A%203Q%20Preview%EF%BC%9A%20Expect%20modest%20upside%EF%BC%8C%20with%20focus%20on%20AI%20revenue%20outlook%EF%BC%8C%20datacenter%20visibility%EF%BC%8C%20and%20ASIC%20competition-261118.pdf"
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 }

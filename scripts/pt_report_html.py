@@ -135,6 +135,9 @@ ol.tl ul{margin:0;padding-left:16px;font-size:13.5px}ol.tl ul li{margin:3px 0}
 @media (max-width:600px){.evst{grid-template-columns:repeat(2,1fr)}.evpop{left:4px!important;width:calc(100% - 8px)}.evpt td{white-space:normal}}
 .evpop ul{margin:0;padding-left:16px}.evpop ul li{margin:4px 0}.evpop .more{font-size:12px;margin-top:6px;display:inline-block}
 ol.tl>li.hl{background:color-mix(in srgb,var(--ver) 14%,transparent);border-radius:6px;transition:background .3s}
+table.fr td{white-space:normal;vertical-align:top;min-width:200px;font-size:13px;line-height:1.45}table.fr td:first-child{min-width:130px}
+table.fr .srcs{margin-top:3px}.st{display:inline-block;font-size:11px;font-weight:600;padding:0 7px;border-radius:999px;margin-bottom:3px;background:var(--chip);color:var(--muted)}
+.st-positive{background:color-mix(in srgb,var(--pos) 18%,transparent);color:var(--pos)}.st-concern{background:color-mix(in srgb,var(--neg) 18%,transparent);color:var(--neg)}.st-neutral{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}.st-absent{background:none;border:1px dashed var(--line)}
 a.src{font-size:12px;white-space:nowrap}.grid2>*{min-width:0}
 .tw{overflow-x:auto;margin:6px 0 10px}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
@@ -221,6 +224,9 @@ ul.m li{margin:4px 0}
 <h3 id="bpTitle">Were these risks visible before the high?</h3>
 <p class="note" id="bpNote"></p>
 <ul class="m" id="bpList"></ul>
+<h3 id="frTitle"></h3>
+<p class="note" id="frNote"></p>
+<div class="tw"><table id="tFr" class="fr"></table></div>
 </section>
 
 <div class="grid2">
@@ -481,6 +487,17 @@ else {
     document.getElementById('bpNote').textContent = E.before_peak.summary;
     document.getElementById('bpList').innerHTML = E.before_peak.items.map(it => `<li>${esc(it.text)} ${srcA(it)}</li>`).join('');
   } else { ['bpTitle', 'bpNote', 'bpList'].forEach(id => document.getElementById(id).remove()); }
+  // Optional "how a broker's framing changed" table (concerns × periods, every cell cited).
+  const F = E.framing;
+  if (F) {
+    const SL = {absent: 'not mentioned', 'risk list': 'standard risk list', positive: 'framed as a plus', neutral: 'mentioned, neutral', concern: 'stated concern'};
+    document.getElementById('frTitle').textContent = F.title || 'How the framing changed';
+    document.getElementById('frNote').textContent = F.summary || '';
+    document.getElementById('tFr').innerHTML = '<thead><tr><th class="l">Concern</th>' + F.columns.map(c => `<th class="l">${esc(c)}</th>`).join('') + '</tr></thead><tbody>' +
+      F.rows.map(r => `<tr><td class="l"><b>${esc(r.concern)}</b></td>` + r.cells.map(c =>
+        `<td class="l">${c.stance ? `<span class="st st-${esc(c.stance).replace(/ /g, '-')}">${esc(SL[c.stance] || c.stance)}</span>` : ''}` +
+        `<div>${esc(c.text)}</div><div class="srcs">${(c.sources || []).map(srcA).join(' · ')}</div></td>`).join('') + '</tr>').join('') + '</tbody>';
+  } else { ['frTitle', 'frNote', 'tFr'].forEach(id => document.getElementById(id).remove()); }
   // Numbered markers on the verified-targets chart at each event's close.
   const closeOn = d => { let j = D.price.d.findIndex(x => x > d); j = j < 0 ? D.price.d.length - 1 : Math.max(0, j - 1); return [D.price.d[j], D.price.c[j]]; };
   const pts = E.events.map((e, i) => [...closeOn(e.date), i + 1, `${e.date}: ${esc(e.title)}<br><i>click for details</i>`]);

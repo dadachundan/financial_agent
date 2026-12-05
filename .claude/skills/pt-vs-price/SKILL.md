@@ -25,7 +25,7 @@ scripts only fetch prices, score, render and check.
 | `scripts/pt_ticker_report.py` | The generator. Loads prices + benchmarks + Yahoo analyst history (split-adjusted), merges the PDF-verified calls, scores each call (implied upside vs close before the call; 3/6/12m return; excess vs S&P 500 and a sector index; touched-PT; on-pace; rank IC), half-year cohorts, raises vs cuts by quarter and since the 12-month high, "do targets follow the price", "why targets sit above the price", consensus vs price 12 months later, Yahoo-vs-PDF agreement, the events timeline. Writes `.md`, `.html`, scored `.csv` and 3 PNG charts. |
 | `scripts/pt_report_html.py` | The interactive HTML (Plotly 3.0.1, light/dark, phone layout): broker-coloured targets (circle = Yahoo, diamond = PDF), click a diamond → its PDF, click a numbered event circle → info box (bullets + sources, price around the date, target changes that week), multi-column sortable tables. |
 | `scripts/pt_accuracy.py` | Shared helpers (`close_on_or_before`, `split_factor_after`, `UPSIDE_BOUNDS`, rating buckets). |
-| `scripts/pt_verify.py` | `scan` (full-text library search), `row` (build a verified row with canonical `pdf_url`), `check` (PT + prior PT string-match in the PDF), `check-events` (every number in every bullet found in its PDF). |
+| `scripts/pt_verify.py` | `scan` (full-text library search), `row` (build a verified row with canonical `pdf_url`), `check` (PT + prior PT string-match in the PDF), `check-events` (every number in every bullet / framing cell found in its PDF), `trace` (per-note hit counts + snippets for a list of concerns, one broker or all — evidence for the framing table). |
 | `scripts/persist_pts.py --replace` | Tier-2 helper to store verified PTs in `db/stock_price_target.db`. |
 | `.claude/skills/zsxq-company/scripts/find_company_reports.py` | Candidate PDFs by ticker / name (titles, summaries, cards). |
 | `download/zsxq_downloader.py` | Pull the newest notes before searching. |
@@ -127,6 +127,46 @@ Rules:
   "recent").
 - `peak` and `before_peak` are optional; include `before_peak` only when PDFs
   from before the high exist to test "was this visible earlier?".
+
+### 3b. Trace how a broker's framing changed (`framing`, when a cut cites new concerns)
+
+When a target cut (or raise) lists reasons, check whether the same broker said
+those things before the move — or only after the price had moved. Run `trace`
+over that broker's verified notes with one regex per concern:
+
+```bash
+/opt/anaconda3/bin/python3 scripts/pt_verify.py trace reports/pt_accuracy/<Slug>_verified_pt_calls.json \
+  --broker "Goldman Sachs" --term "MediaTek" --term "land/power=land, power|power and shell|powered[- ]shell" \
+  --term "funding=emerging hyperscaler|customer financing|external funding"
+```
+
+Read the snippets, not just the counts: a hit inside the standard
+"downside risks" boilerplate is not the same as the argument. Then add to
+the events JSON:
+
+```json
+"framing": {
+  "title": "How Goldman's framing changed",
+  "broker": "Goldman Sachs",
+  "summary": "Which notes were searched, what changed, and the caveat that absence is not proof.",
+  "columns": ["Before the high (…)", "After the drop (…)", "The cut (YYYY-MM-DD)"],
+  "rows": [
+    {"concern": "MediaTek competition", "cells": [
+      {"stance": "absent", "text": "In none of the notes up to …", "sources": []},
+      {"stance": "neutral", "text": "First appears YYYY-MM-DD as …", "sources": [{"label": "Goldman Sachs, YYYY-MM-DD", "file_id": "…", "pdf_url": "…"}]},
+      {"stance": "concern", "text": "Listed among the items behind the cut.", "sources": [ … ]}]}
+  ]}
+```
+
+`stance` ∈ `absent` (backed by a zero-hit `trace`, no source), `risk list`
+(only in the boilerplate risk list), `positive` (described as a strength),
+`neutral` (mentioned, not argued), `concern` (stated reason / risk in the
+text). Same number rule as the events: every number in a cell appears in
+one of its cited PDFs. Use dates as `YYYY-MM-DD` in cell text (the checker
+skips ISO dates). Works for any broker and any period split — e.g. "before
+the raise / after the rally" for an upgrade.
+
+### 3c. Check
 
 ```bash
 /opt/anaconda3/bin/python3 scripts/pt_verify.py check-events reports/pt_accuracy/<Slug>_why_it_moved.json

@@ -499,7 +499,29 @@ def events_md(ev: dict | None) -> list[str]:
     if bp:
         out += [f"### {bp.get('title', 'Were these risks visible before the high?')}\n", bp["summary"] + "\n",
                 *[f"- {it['text']} ({_src_link(it)})" for it in bp["items"]], ""]
+    out += framing_md(ev.get("framing"))
     return out
+
+
+STANCE_LABEL = {"absent": "not mentioned", "risk list": "standard risk list", "positive": "framed as a plus",
+                "neutral": "mentioned, neutral", "concern": "stated concern"}
+
+
+def framing_md(fr: dict | None) -> list[str]:
+    """Optional 'how a broker's framing changed' table: concerns × periods, each cell cited."""
+    if not fr:
+        return []
+    cols = fr["columns"]
+    out = [f"### {fr.get('title', 'How the framing changed')}\n", fr.get("summary", "") + "\n",
+           "| Concern | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+    for row in fr["rows"]:
+        cells = []
+        for c in row["cells"]:
+            src = " ".join(f"({_src_link(x)})" for x in c.get("sources", []))
+            st = STANCE_LABEL.get(c.get("stance"), c.get("stance") or "")
+            cells.append(((f"**{st}:** " if st else "") + c["text"] + (" " + src if src else "")).replace("|", "/"))
+        out.append(f"| {row['concern']} | " + " | ".join(cells) + " |")
+    return out + [""]
 
 
 def behaviour_md(fol: dict, abv: dict, tk: str, cons_gap: float) -> list[str]:

@@ -29,8 +29,16 @@ Subcommands::
          string-matches the PDF text or cached OCR. Exit 1 on any miss.
 
   check-events EVENTS.json
-         For every event bullet that cites a file_id: each number in the
-         bullet text appears in that PDF. Exit 1 on any miss.
+         For every event bullet (and every cell of the optional "framing"
+         table) that cites a file_id: each number in the text appears in
+         that PDF. Exit 1 on any miss.
+
+  trace  VERIFIED.json --term LABEL=REGEX [--term ...] [--broker NAME]
+         How one broker's notes treated each concern over time: for every
+         verified note (one broker, or all), hit count and first snippet per
+         term. The evidence for the events file's "framing" table — e.g.
+         when did "MediaTek" or "land, power, shell" first appear, and in
+         the risk boilerplate or in the argument?
 """
 from __future__ import annotations
 
@@ -177,17 +185,46 @@ def cmd_check_events(a) -> int:
     ev = json.loads(Path(a.path).read_text())
     items = [(e["date"], it) for e in ev.get("events", []) for it in e.get("items", [])]
     items += [("before-high", it) for it in (ev.get("before_peak") or {}).get("items", [])]
+    fr = ev.get("framing") or {}
+    for row in fr.get("rows", []):
+        for col, cell in zip(fr.get("columns", []), row.get("cells", [])):
+            srcs = cell.get("sources", [])
+            pdfs = [x for x in srcs if x.get("file_id")]
+            tag = f"framing · {row['concern']} · {col}"
+            if not pdfs:
+                print(f"· {tag}: no PDF source — check by hand")
+                continue
+            txt = "\n".join(pdf_text(x["file_id"]) for x in pdfs)
+            items.append((tag, {"text": cell["text"], "label": ", ".join(x["label"] for x in pdfs),
+                                "file_id": pdfs[0]["file_id"], "_txt": txt}))
     bad = 0
     for d, it in items:
         if not it.get("file_id"):
             print(f"· {d} {it.get('label')}: no file_id (web/Yahoo source) — check by hand")
             continue
-        txt = pdf_text(it["file_id"])
+        txt = it.get("_txt") or pdf_text(it["file_id"])
         miss = [n for n in numbers_in(it["text"]) if not number_in_text(n, txt)]
         bad += bool(miss)
         print(f"{'✓' if not miss else '✗'} {d} {it.get('label')}" + (f"  — not in PDF: {', '.join(miss)}" if miss else ""))
     print(f"\n{bad} bullet(s) with numbers not found in their PDF")
     return 1 if bad else 0
+
+
+def cmd_trace(a) -> int:
+    rows = json.loads(Path(a.path).read_text())
+    terms = [t.split("=", 1) if "=" in t else (t, re.escape(t)) for t in a.term]
+    seen = set()
+    for r in sorted(rows, key=lambda r: r["date"]):
+        if (a.broker and r["broker"] != a.broker) or r["file_id"] in seen:
+            continue
+        seen.add(r["file_id"])
+        txt = pdf_text(r["file_id"])
+        print(f"\n=== {r['date']}  {r['broker']}  PT {r.get('prior_pt') or '–'} → {r['pt']}  ({len(txt):,} chars)")
+        for label, rx in terms:
+            ms = list(re.finditer(rx, txt, re.I))
+            snip = txt[max(0, ms[0].start() - 140): ms[0].end() + 160].replace("\n", " ") if ms else ""
+            print(f"  {label}: {len(ms)}" + (f"  | {snip}" if ms else ""))
+    return 0
 
 
 def cmd_scan(a) -> int:
@@ -234,8 +271,10 @@ def main() -> int:
     r.add_argument("--prior-pt", type=float); r.add_argument("--rating"); r.add_argument("--ccy", default="USD")
     c = sub.add_parser("check"); c.add_argument("path")
     e = sub.add_parser("check-events"); e.add_argument("path")
+    t = sub.add_parser("trace"); t.add_argument("path"); t.add_argument("--broker")
+    t.add_argument("--term", action="append", required=True, help="LABEL=REGEX (case-insensitive), or a plain word")
     a = ap.parse_args()
-    return {"scan": cmd_scan, "row": cmd_row, "check": cmd_check, "check-events": cmd_check_events}[a.cmd](a)
+    return {"scan": cmd_scan, "row": cmd_row, "check": cmd_check, "check-events": cmd_check_events, "trace": cmd_trace}[a.cmd](a)
 
 
 if __name__ == "__main__":
