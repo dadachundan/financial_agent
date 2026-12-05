@@ -248,6 +248,78 @@ def since_peak(sc: pd.DataFrame, px: pd.Series, lookback_days: int = 365, tol: f
             "unchanged": int(((chg >= -tol) & (chg <= tol)).sum())}
 
 
+def _ret_between(px: pd.Series, t: pd.Timestamp, a: int, b: int) -> float:
+    """Close on/before t+b vs close on/before t+a (days)."""
+    p0, p1 = px.loc[: t + pd.Timedelta(days=a)], px.loc[: t + pd.Timedelta(days=b)]
+    return float(p1.iloc[-1] / p0.iloc[-1] - 1) if len(p0) and len(p1) else np.nan
+
+
+def follow_stats(sc: pd.DataFrame, px: pd.Series, tol: float = 0.005) -> dict:
+    """Do target changes follow the stock's past move, and do they predict its next move?"""
+    s = sc[sc["prior_pt"].notna()].copy()
+    s["chg"] = s["pt"] / s["prior_pt"] - 1
+    d = pd.to_datetime(s["date"])
+    last = px.index.max()
+    s["before60"] = [_ret_between(px, t, -60, -1) for t in d]
+    s["after90"] = [_ret_between(px, t, -1, 90) if t + pd.Timedelta(days=90) <= last else np.nan for t in d]
+    s["dir"] = np.select([s["chg"] > tol, s["chg"] < -tol], ["raise", "cut"], "held")
+    rows = []
+    for lbl, m in (("Stock up over the prior 60 days", s["before60"] >= 0),
+                   ("Stock down over the prior 60 days", s["before60"] < 0)):
+        g = s[m]
+        rows.append({"group": lbl, "calls": len(g),
+                     "raise": (g["dir"] == "raise").mean(), "cut": (g["dir"] == "cut").mean(),
+                     "held": (g["dir"] == "held").mean(),
+                     "median_raise": g.loc[g["dir"] == "raise", "chg"].median(),
+                     "median_cut": g.loc[g["dir"] == "cut", "chg"].median()})
+    k = s["after90"].notna()
+    # Quarter level: share of raises vs cuts against the same and the next quarter's stock move.
+    rev = pd.DataFrame(revisions(sc, px, pd.Timestamp(d.min().year, 1, 1), tol))
+    rev = rev[(rev["raises"] + rev["cuts"]) >= 3].copy()
+    rev["net"] = (rev["raises"] - rev["cuts"]) / (rev["raises"] + rev["cuts"])
+    moves = period_moves(px, "Q")
+    nxt = lambda p: moves.get(f"{(pd.Period(p.replace(' ', ''), 'Q') + 1).year} "
+                              f"Q{(pd.Period(p.replace(' ', ''), 'Q') + 1).quarter}", np.nan)
+    rev["next_move"] = [nxt(p) for p in rev["period"]]
+    kq = rev["next_move"].notna()
+    return {"n": len(s), "since": d.min().date().isoformat(),
+            "ic_before60": pa.spearman(s["chg"], s["before60"]),
+            "ic_after90": pa.spearman(s.loc[k, "chg"], s.loc[k, "after90"]), "n_after90": int(k.sum()),
+            "n_quarters": len(rev), "ic_q_same": pa.spearman(rev["net"], rev["stock_move"]),
+            "ic_q_next": pa.spearman(rev.loc[kq, "net"], rev.loc[kq, "next_move"]), "rows": rows}
+
+
+RATING_LABELS = {"Bull": "Buy / Outperform / Overweight", "Neutral": "Hold / Neutral / Equal-weight",
+                 "Bear": "Sell / Underweight"}
+
+
+def above_price_stats(sc: pd.DataFrame) -> dict:
+    """How often the target sits above the close before the call, by rating, and what happened
+    after the rare targets set below the price."""
+    b = sc["rating"].map(lambda r: pa.rating_bucket(r) if isinstance(r, str) else None).fillna("Unknown")
+    rows = []
+    for key, lbl in RATING_LABELS.items():
+        g = sc[b == key]
+        rows.append({"group": lbl, "calls": len(g), "share": len(g) / len(sc) if len(sc) else np.nan,
+                     "above": (g["implied"] > 0).mean() if len(g) else np.nan,
+                     "median_implied": g["implied"].median() if len(g) else np.nan})
+    if (b == "Unknown").any():
+        g = sc[b == "Unknown"]
+        rows.append({"group": "Unrecognised rating", "calls": len(g), "share": len(g) / len(sc),
+                     "above": (g["implied"] > 0).mean(), "median_implied": g["implied"].median()})
+    below = sc[sc["implied"] < 0].copy()
+    below["bucket"] = b[below.index]
+    done = below[below["ret_12m"].notna()]
+    q = sc["implied"].quantile([0.25, 0.5, 0.75])
+    return {"n": len(sc), "above": float((sc["implied"] > 0).mean()), "n_below": len(below),
+            "below_neutral": int((below["bucket"] == "Neutral").sum()),
+            "below_done": len(done), "below_done_rose": float((done["ret_12m"] > 0).mean()) if len(done) else np.nan,
+            "below_done_median": float(done["ret_12m"].median()) if len(done) else np.nan,
+            "below_open": below[below["ret_12m"].isna()][["date", "broker", "rating", "pt", "p0", "vs_pt_today"]]
+                          .to_dict("records"),
+            "q25": float(q.loc[0.25]), "q50": float(q.loc[0.5]), "q75": float(q.loc[0.75]), "rows": rows}
+
+
 def consensus_series(calls: pd.DataFrame, px: pd.Series, lookback: int = 180) -> pd.DataFrame:
     """Monthly: median of each broker's latest PT issued in the trailing window."""
     months = pd.date_range(calls["date"].min() + pd.Timedelta(days=lookback), px.index.max(), freq="ME")
@@ -395,6 +467,50 @@ def pct(v, signed=True):
     return f"{v*100:+.1f}%" if signed else f"{v*100:.0f}%"
 
 
+def behaviour_md(fol: dict, abv: dict, tk: str, cons_gap: float) -> list[str]:
+    """'How the targets behave' section: do they follow the price, and how far above it do they sit."""
+    up, dn = fol["rows"]
+    out = ["## How the targets behave\n",
+           "### Do targets follow the price?\n",
+           f"Across {fol['n']} calls since {fol['since']} where the broker's previous target is known, the size "
+           f"of the target change has a rank correlation of **{fol['ic_before60']:+.2f}** with {tk}'s move over "
+           f"the 60 days before the call, and **{fol['ic_after90']:+.2f}** with its move over the 90 days after "
+           f"(n={fol['n_after90']}). By quarter ({fol['n_quarters']} quarters with ≥3 raises or cuts), the share "
+           f"of raises vs cuts correlates {fol['ic_q_same']:+.2f} with the same quarter's stock move and "
+           f"{fol['ic_q_next']:+.2f} with the next quarter's. A positive number for the past and a number near "
+           f"zero for the future means target changes record the move that already happened rather than "
+           f"forecast the next one.\n",
+           "| Before the call | Calls | Raised | Cut | Held | Median raise | Median cut |\n"
+           "|---|---:|---:|---:|---:|---:|---:|",
+           *[f"| {r['group']} | {r['calls']} | {pct(r['raise'], False)} | {pct(r['cut'], False)} | "
+             f"{pct(r['held'], False)} | {pct(r['median_raise'])} | {pct(r['median_cut'])} |" for r in (up, dn)],
+           "",
+           f"After the stock had fallen, brokers still raised in {pct(dn['raise'], False)} of calls and cut in "
+           f"{pct(dn['cut'], False)}; the median cut ({pct(dn['median_cut'])}) was smaller than the median raise "
+           f"after a rise ({pct(up['median_raise'])}).\n",
+           "### Why the target is almost always above the price\n",
+           f"{pct(abv['above'], False)} of {abv['n']} calls set a target above the close before the note. Half of "
+           f"all calls implied between {pct(abv['q25'])} and {pct(abv['q75'])} (median {pct(abv['q50'])}); "
+           f"today's consensus implies {pct(cons_gap)}.\n",
+           "| Rating | Calls | Share of calls | Target above price | Median implied upside |\n"
+           "|---|---:|---:|---:|---:|",
+           *[f"| {r['group']} | {r['calls']} | {pct(r['share'], False)} | {pct(r['above'], False)} | "
+             f"{pct(r['median_implied'])} |" for r in abv["rows"]],
+           "",
+           f"Only {abv['n_below']} targets sat below the price, {abv['below_neutral']} of them with a "
+           f"Hold-type rating."
+           + (f" Of the {abv['below_done']} with a full year of history, the stock rose after "
+              f"{pct(abv['below_done_rose'], False)} (median 12-month return {pct(abv['below_done_median'])})."
+              if abv["below_done"] else "")
+           + ("" if not abv["below_open"] else " Still within their year: " + "; ".join(
+               f"{r['broker']} {r['rating']} ${r['pt']:g} on {r['date']} (close ${r['p0']:,.2f}; "
+               f"today {pct(r['vs_pt_today'])} vs that target)" for r in abv["below_open"]) + ".")
+           + " A 12-month target is an expected price, so a Buy target sits above the price by construction; "
+             "with few or no Sell ratings, targets below the price are rare. Read the implied upside against "
+             "its usual range above rather than on its own.\n"]
+    return out
+
+
 def summary_table(rows: list[dict], label: str) -> str:
     h = (f"| {label} | Calls | Median implied upside | Median 3m / 6m / 12m return | "
          "Median 12m vs SOX | Right direction at 12m | On pace at 12m | Touched PT within 12m | "
@@ -464,6 +580,8 @@ def main() -> int:
     rev = revisions(sc, px, q0)
     pk = since_peak(sc, px)
     last_full = next((c for c in reversed(coh) if c["n_12m"] >= 0.5 * c["calls"]), None)
+    fol = follow_stats(sc, px)
+    abv = above_price_stats(sc)
 
     last = float(px.iloc[-1])
     latest = cons.iloc[-1]
@@ -505,6 +623,11 @@ def main() -> int:
           f"- **Revisions since the 12-month high:** {tk} peaked at ${pk['peak']:,.2f} on {pk['peak_date']} "
           f"and is {pct(pk['drawdown'])} since; over that stretch brokers raised targets {pk['raises']} times, "
           f"cut {pk['cuts']} times and held {pk['unchanged']} times (quarterly table below).",
+          f"- **Targets {'follow' if fol['ic_before60'] >= 0.2 else 'barely track'} the price and sit above it.** "
+          f"Target changes line up with the stock's prior 60-day move (rank correlation "
+          f"{fol['ic_before60']:+.2f}) but not its next 90 days ({fol['ic_after90']:+.2f}); "
+          f"{pct(abv['above'], False)} of {abv['n']} calls set the target above the prior close, with a "
+          f"typical gap of {pct(abv['q50'])} (section below).",
           f"- **Consensus vs one year later:** in {pct(beat, False)} of {len(done)} month-ends the price "
           f"12 months later was at or above the then-consensus target (median of each broker's latest target "
           f"over the prior 180 days).",
@@ -534,6 +657,7 @@ def main() -> int:
           *[f"| {r['period']} | {pct(r['stock_move'])} | {r['raises']} | {r['cuts']} | {r['unchanged']} | "
             f"{pct(r['median_raise'])} | {pct(r['median_cut'])} | {r['largest_cut'] or '–'} |" for r in rev],
           "",
+          *behaviour_md(fol, abv, tk, latest.consensus_pt / last - 1),
           "## Did bigger upsides deliver bigger returns?\n", f"![Implied vs realized](charts/{c2.name})\n",
           "Points above the dashed line beat their target within 12 months; points below fell short.\n",
           "## Scorecard\n", summary_table(overall, "Universe"),
@@ -594,7 +718,8 @@ def main() -> int:
     html_path.write_text(build_html(
         ticker=tk, name=a.name, asof=asof, px=px, sc=sc, sc_ver=sc_ver, cons=cons, overall12=o12,
         by_year=by_year, brokers=bro, xc=xc, dropped=DROPPED, src_all=src, src_ver=src_ver, kpi=kpi,
-        cohorts=coh, revisions=rev, peak=pk, colors=bcol),
+        cohorts=coh, revisions=rev, peak=pk, colors=bcol, follow=fol, above=abv,
+        cons_gap=float(latest.consensus_pt / last - 1)),
         encoding="utf-8")
     print(f"HTML: {html_path}")
     pd.set_option("display.width", 220)

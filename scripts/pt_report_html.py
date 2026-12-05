@@ -33,12 +33,22 @@ def _clean(v):
     return v
 
 
+def _deep(v):
+    """_clean applied through nested dicts / lists (NaN → null, numpy → Python)."""
+    if isinstance(v, dict):
+        return {k: _deep(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_deep(x) for x in v]
+    return _clean(v)
+
+
 def _records(df: pd.DataFrame, cols) -> list[dict]:
     return [{c: _clean(r[c]) for c in cols if c in df} for _, r in df.iterrows()]
 
 
 def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, brokers, xc,
-               dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None, colors=None) -> str:
+               dropped, src_all, src_ver, kpi, cohorts=(), revisions=(), peak=None, colors=None,
+               follow=None, above=None, cons_gap=None) -> str:
     first = max(px.index.min(), cons["month"].min())
     p = px.loc[first:]
     payload = {
@@ -64,6 +74,10 @@ def build_html(*, ticker, name, asof, px, sc, sc_ver, cons, overall12, by_year, 
         "rev": [{k: _clean(v) for k, v in r.items()} for r in revisions],
         "peak": {k: _clean(v) for k, v in (peak or {}).items()},
         "bcol": dict(colors or {}),
+        "fol": _deep(follow or {}),
+        "abv": _deep(above or {}),
+        "impl": [round(float(x), 4) for x in sc["implied"]],
+        "cons_gap": _clean(cons_gap),
     }
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(f"{name} Targets vs Price")
@@ -101,6 +115,9 @@ section h2{font-size:17px;margin:0 0 4px}
 section p.note{color:var(--muted);font-size:13.5px;margin:0 0 10px;max-width:900px}
 .chart{width:100%;height:520px}
 .chart.sm{height:430px}
+.chart.xs{height:360px}
+section h3{font-size:14.5px;margin:10px 0 4px}
+.grid2.inner{gap:28px}.grid2>*{min-width:0}
 .tw{overflow-x:auto;margin:6px 0 10px}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -149,6 +166,25 @@ ul.m li{margin:4px 0}
 <p class="note" id="revNote"></p>
 <div id="cRev" class="chart sm"></div>
 <div class="tw"><table id="tRev"></table></div>
+</section>
+
+<section id="sBeh">
+<h2>How the targets behave</h2>
+<div class="grid2 inner">
+<div>
+<h3>Do targets follow the price?</h3>
+<p class="note" id="folNote"></p>
+<div id="cFol" class="chart xs"></div>
+<div class="tw"><table id="tFol"></table></div>
+</div>
+<div>
+<h3>Why the target is almost always above the price</h3>
+<p class="note" id="abvNote"></p>
+<div id="cImp" class="chart xs"></div>
+<div class="tw"><table id="tAbv"></table></div>
+</div>
+</div>
+<p class="note" id="belowNote"></p>
 </section>
 
 <section>
@@ -426,6 +462,58 @@ else {
     {h: 'Median raise', k: 'median_raise', f: v => pct(v), c: cls}, {h: 'Median cut', k: 'median_cut', f: v => pct(v), c: cls},
     {h: 'Largest cut', k: 'largest_cut', l: 1, f: v => v ? esc(v) : '–'},
   ], R);
+}
+
+// ---------- how the targets behave
+if (!D.fol.rows || !D.abv.rows) document.getElementById('sBeh').remove();
+else {
+  const F = D.fol, A = D.abv, [fu, fd] = F.rows;
+  const ic = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2);
+  document.getElementById('folNote').innerHTML =
+    `Across ${F.n} calls since ${F.since} where the broker's previous target is known, the size of the target change correlates <b>${ic(F.ic_before60)}</b> with ${D.ticker}'s move over the 60 days <b>before</b> the call and <b>${ic(F.ic_after90)}</b> with its move over the 90 days <b>after</b> (rank correlation). ` +
+    `Quarter by quarter, the raise-vs-cut balance correlates ${ic(F.ic_q_same)} with that quarter's stock move and ${ic(F.ic_q_next)} with the next. Target changes record the move that already happened; they don't forecast the next one.`;
+  const grp = ['After a rise<br>(prior 60 days)', 'After a fall<br>(prior 60 days)'];
+  const srcFol = `Source: target changes (prior → new PT) from Yahoo Finance analyst history + broker PDFs in the zsxq library; ${D.ticker} closes: Yahoo Finance, ${F.since}–${k.last_date}`;
+  Plotly.newPlot('cFol', [
+    {x: grp, y: [fu.raise * 100, fd.raise * 100], type: 'bar', name: 'Raised', marker: {color: css('--pos')}, customdata: [fu.calls, fd.calls], hovertemplate: '%{y:.0f}% raised (of %{customdata} calls)<extra></extra>'},
+    {x: grp, y: [fu.held * 100, fd.held * 100], type: 'bar', name: 'Held', marker: {color: css('--pt')}, hovertemplate: '%{y:.0f}% held<extra></extra>'},
+    {x: grp, y: [fu.cut * 100, fd.cut * 100], type: 'bar', name: 'Cut', marker: {color: css('--neg')}, hovertemplate: '%{y:.0f}% cut<extra></extra>'},
+  ], baseLayout(wrap(srcFol, fitW('cFol')), {barmode: 'stack', margin: {l: 48, r: 10, t: 10}, footerPad: 16,
+    legend: {orientation: 'h', y: 1.02, x: 0, yanchor: 'bottom', font: {size: 11}, traceorder: 'normal'},
+    yaxis: {title: '% of calls', range: [0, 100], ticksuffix: '%', gridcolor: css('--grid')}, xaxis: {tickangle: 0}}), cfg);
+  table('tFol', [
+    {h: 'Before the call', k: 'group', l: 1}, {h: 'Calls', k: 'calls'}, {h: 'Raised', k: 'raise', f: pct0},
+    {h: 'Cut', k: 'cut', f: pct0}, {h: 'Held', k: 'held', f: pct0},
+    {h: 'Median raise', k: 'median_raise', f: v => pct(v), c: cls}, {h: 'Median cut', k: 'median_cut', f: v => pct(v), c: cls},
+  ], F.rows);
+
+  document.getElementById('abvNote').innerHTML =
+    `<b>${pct0(A.above)}</b> of ${A.n} calls set a target above the close before the note. Half of all calls implied <b>${pct(A.q25)}</b> to <b>${pct(A.q75)}</b> (median ${pct(A.q50)}); ` +
+    `today's consensus implies <b>${pct(D.cons_gap)}</b>. A 12-month target is an expected price, so a Buy target sits above the price by construction — read the upside against its usual range, not on its own.`;
+  const iv = D.impl.map(v => v * 100), cg = D.cons_gap == null ? null : D.cons_gap * 100;
+  const xmax = Math.max(Math.min(Math.max(...iv), 120), (cg ?? 0) + 10), xmin = Math.max(Math.min(...iv), -40) - 5;
+  const shapes = [{type: 'rect', xref: 'x', yref: 'paper', x0: A.q25 * 100, x1: A.q75 * 100, y0: 0, y1: 1, fillcolor: css('--cons'), opacity: .12, line: {width: 0}, layer: 'below'},
+                  {type: 'line', xref: 'x', yref: 'paper', x0: 0, x1: 0, y0: 0, y1: 1, line: {color: css('--muted'), width: 1}}];
+  const notes = [{x: (A.q25 + A.q75) * 50, y: 1, xref: 'x', yref: 'paper', yanchor: 'bottom', showarrow: false, text: 'middle half of calls', font: {size: 10, color: css('--muted')}}];
+  if (cg != null) {
+    shapes.push({type: 'line', xref: 'x', yref: 'paper', x0: cg, x1: cg, y0: 0, y1: 1, line: {color: css('--ver'), width: 2, dash: 'dot'}});
+    notes.push({x: cg, y: .92, xref: 'x', yref: 'paper', xanchor: 'right', showarrow: false, text: `today's consensus ${pct(D.cons_gap)} `, font: {size: 11, color: css('--ver')}});
+  }
+  const srcImp = `Source: broker PTs from Yahoo Finance analyst history + broker PDFs in the zsxq library; implied upside = PT ÷ close before the call − 1 (${A.n} calls, ${k.first_call}–${D.ver[D.ver.length - 1].date}); prices: Yahoo Finance to ${k.last_date}`;
+  const lay = baseLayout(wrap(srcImp, fitW('cImp')), {showlegend: false, margin: {l: 48, r: 10, t: 22}, bargap: .05,
+    xaxis: {title: 'Implied upside at the call (%)', range: [xmin, xmax], ticksuffix: '%', gridcolor: css('--grid'), zeroline: false},
+    yaxis: {title: 'Calls', gridcolor: css('--grid')}, shapes});
+  lay.annotations = lay.annotations.concat(notes);
+  Plotly.newPlot('cImp', [{x: iv, type: 'histogram', xbins: {size: 5}, marker: {color: css('--pt'), line: {width: .5, color: css('--panel')}}, hovertemplate: '%{x}: %{y} calls<extra></extra>'}], lay, cfg);
+  table('tAbv', [
+    {h: 'Rating', k: 'group', l: 1}, {h: 'Calls', k: 'calls'}, {h: 'Share', k: 'share', f: pct0},
+    {h: 'Target above price', k: 'above', f: pct0}, {h: 'Median implied', k: 'median_implied', f: v => pct(v), c: cls},
+  ], A.rows);
+  const open = (A.below_open || []).map(r => `${esc(r.broker)} ${esc(r.rating)} ${usd(r.pt)} on ${r.date} (close ${usd(r.p0)}; today ${pct(r.vs_pt_today)} vs that target)`);
+  document.getElementById('belowNote').innerHTML =
+    `<b>Targets below the price are rare:</b> ${A.n_below} of ${A.n}, ${A.below_neutral} of them Hold-type. ` +
+    (A.below_done ? `Of the ${A.below_done} with a full year of history, ${D.ticker} rose after ${pct0(A.below_done_rose)} (median ${pct(A.below_done_median)}). ` : '') +
+    (open.length ? `Still within their year: ${open.join('; ')}.` : '');
 }
 
 // ---------- method

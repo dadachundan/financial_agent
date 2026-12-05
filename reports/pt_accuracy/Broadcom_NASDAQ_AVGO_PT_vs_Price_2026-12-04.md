@@ -9,6 +9,7 @@
 - **The recent cohort is the exception.** The 44 PDF-verified calls from 2025-08-13 to 2026-11-18 implied a median +31.0% upside; today AVGO is below every one of those targets, with a median -34.3% gap to target (each call links to its broker PDF below).
 - **Last cohort with a full year of history (2025 H2):** median implied +16.8% vs median actual 12-month return +16.9%; 98% of those calls reached the target within the year (n=46).
 - **Revisions since the 12-month high:** AVGO peaked at $481.57 on 2026-06-02 and is -34.1% since; over that stretch brokers raised targets 23 times, cut 8 times and held 8 times (quarterly table below).
+- **Targets follow the price and sit above it.** Target changes line up with the stock's prior 60-day move (rank correlation +0.45) but not its next 90 days (+0.02); 97% of 627 calls set the target above the prior close, with a typical gap of +17.9% (section below).
 - **Consensus vs one year later:** in 77% of 151 month-ends the price 12 months later was at or above the then-consensus target (median of each broker's latest target over the prior 180 days).
 - **Today:** AVGO closed at $317.18 on 2026-12-04; consensus target $530 across 28 brokers → +67.1% implied upside.
 
@@ -50,6 +51,32 @@ Only calls where the broker's prior target is known; a change under ±0.5% count
 | 2026 Q2 | +22.0% | 20 | 1 | 11 | +10.2% | -1.0% | UBS $490→$485 |
 | 2026 Q3 | -7.0% | 8 | 4 | 4 | +5.1% | -5.2% | DA Davidson $400→$350 |
 | 2026 Q4 | -9.7% | 1 | 3 | 1 | +14.3% | -14.8% | Rothschild & Co $595→$398 |
+
+## How the targets behave
+
+### Do targets follow the price?
+
+Across 533 calls since 2012-08-14 where the broker's previous target is known, the size of the target change has a rank correlation of **+0.45** with AVGO's move over the 60 days before the call, and **+0.02** with its move over the 90 days after (n=528). By quarter (48 quarters with ≥3 raises or cuts), the share of raises vs cuts correlates +0.53 with the same quarter's stock move and +0.02 with the next quarter's. A positive number for the past and a number near zero for the future means target changes record the move that already happened rather than forecast the next one.
+
+| Before the call | Calls | Raised | Cut | Held | Median raise | Median cut |
+|---|---:|---:|---:|---:|---:|---:|
+| Stock up over the prior 60 days | 373 | 87% | 6% | 7% | +12.0% | -5.2% |
+| Stock down over the prior 60 days | 160 | 59% | 34% | 6% | +5.8% | -6.7% |
+
+After the stock had fallen, brokers still raised in 59% of calls and cut in 34%; the median cut (-6.7%) was smaller than the median raise after a rise (+12.0%).
+
+### Why the target is almost always above the price
+
+97% of 627 calls set a target above the close before the note. Half of all calls implied between +12.0% and +28.4% (median +17.9%); today's consensus implies +67.1%.
+
+| Rating | Calls | Share of calls | Target above price | Median implied upside |
+|---|---:|---:|---:|---:|
+| Buy / Outperform / Overweight | 552 | 88% | 99% | +19.4% |
+| Hold / Neutral / Equal-weight | 53 | 8% | 72% | +2.7% |
+| Sell / Underweight | 0 | 0% | – | – |
+| Unrecognised rating | 22 | 4% | 100% | +16.5% |
+
+Only 18 targets sat below the price, 15 of them with a Hold-type rating. Of the 14 with a full year of history, the stock rose after 100% (median 12-month return +29.1%). Still within their year: Macquarie Neutral $437 on 2026-06-04 (close $479.23; today -27.4% vs that target); DA Davidson Neutral $400 on 2026-06-04 (close $479.23; today -20.7% vs that target); RBC Capital Sector Perform $400 on 2026-06-04 (close $479.23; today -20.7% vs that target); DA Davidson Neutral $350 on 2026-09-04 (close $357.16; today -9.4% vs that target). A 12-month target is an expected price, so a Buy target sits above the price by construction; with few or no Sell ratings, targets below the price are rare. Read the implied upside against its usual range above rather than on its own.
 
 ## Did bigger upsides deliver bigger returns?
 

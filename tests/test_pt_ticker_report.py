@@ -107,3 +107,31 @@ def test_broker_colors_pdf_brokers_first_then_busiest():
     ver = pd.DataFrame({"broker": ["A"]})
     c = tr.broker_colors(sc, ver, n=3)
     assert list(c) == ["A", "X", "Y"] and len(set(c.values())) == 3
+
+
+def test_follow_stats_splits_by_prior_move():
+    vals = np.r_[np.linspace(100, 200, 200), np.linspace(200, 120, 200)]
+    px = _px(vals, start="2024-01-01")
+    up_day, down_day = px.index[150], px.index[350]
+    sc = _sc([[up_day.date().isoformat(), "A", 220, 200, 0, np.nan, np.nan, 0],    # raise after a rise
+              [up_day.date().isoformat(), "B", 230, 200, 0, np.nan, np.nan, 0],    # raise after a rise
+              [down_day.date().isoformat(), "C", 150, 200, 0, np.nan, np.nan, 0],  # cut after a fall
+              [down_day.date().isoformat(), "D", 210, 200, 0, np.nan, np.nan, 0]]) # raise after a fall
+    f = tr.follow_stats(sc, px)
+    up, dn = f["rows"]
+    assert up["calls"] == 2 and up["raise"] == 1.0
+    assert dn["calls"] == 2 and dn["cut"] == 0.5 and dn["raise"] == 0.5
+    assert f["n"] == 4
+
+
+def test_above_price_stats_by_rating_and_below_outcomes():
+    sc = pd.DataFrame({"date": ["2020-01-02", "2020-02-03", "2020-03-02", "2026-11-02"],
+                       "broker": list("ABCD"), "rating": ["Buy", "Buy", "Neutral", "Neutral"],
+                       "pt": [120, 130, 90, 80], "p0": [100, 100, 100, 100],
+                       "implied": [0.2, 0.3, -0.1, -0.2], "ret_12m": [0.1, 0.2, 0.15, np.nan],
+                       "vs_pt_today": [0, 0, 0, 0.1]})
+    a = tr.above_price_stats(sc)
+    assert a["above"] == 0.5 and a["n_below"] == 2 and a["below_neutral"] == 2
+    assert a["below_done"] == 1 and a["below_done_rose"] == 1.0
+    assert [r["calls"] for r in a["rows"]] == [2, 2, 0]  # no unrecognised ratings → no extra row
+    assert len(a["below_open"]) == 1 and a["below_open"][0]["broker"] == "D"
