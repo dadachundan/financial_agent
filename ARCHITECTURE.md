@@ -150,7 +150,7 @@ For scanned PDFs (no embedded text) the viewer requests `/<bp>/pdf-page-ocr` per
 
 | Script | Purpose |
 |--------|---------|
-| `download/zsxq_downloader.py` | Selenium → zsxq API → PDFs → `zsxq.db`; `--query` mode supports `--from-date/--to-date`, `--per-month N` (breadth: ≤N per month, one per broker in turn) and `--dry-run` (per-month counts, no writes) |
+| `download/zsxq_downloader.py` | Selenium → zsxq API → PDFs → `zsxq.db`; `--query` mode supports `--from-date/--to-date`, `--per-month N` (breadth: ≤N per month, one per broker in turn), `--per-broker-month N` (≤N per broker per month) and `--dry-run` (per-month counts, no writes) |
 | `download/bulk_download_10k_10q_8k.py` | Batch SEC 10-K/10-Q/8-K + 20-F/40-F/6-K for watchlist tickers |
 | `download/bulk_download_ashare.py` | Batch CNINFO A-share + HK annual/semi-annual/quarterly reports |
 

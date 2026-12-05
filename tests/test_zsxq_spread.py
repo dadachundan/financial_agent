@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "download"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from zsxq_downloader import spread_by_month
+from zsxq_downloader import cap_per_broker_month, spread_by_month
 
 
 def _e(fid, name, date):
@@ -34,3 +34,14 @@ def test_already_downloaded_count_toward_quota():
     kept = spread_by_month(entries, 2, have_ids={3})
     ids = {e["file"]["file_id"] for e in kept}
     assert 3 in ids and len(ids) == 2
+
+
+def test_per_broker_month_keeps_every_broker():
+    entries = [_e(i, f"Morgan Stanley-Meta-{i}.pdf", f"2026-03-{20-i:02d}") for i in range(6)]
+    entries += [_e(10, "Jefferies-Meta-x.pdf", "2026-03-01"),
+                _e(11, "Morgan Stanley-Meta-old.pdf", "2026-02-01")]
+    kept = cap_per_broker_month(entries, 4, have_ids={5})
+    ids = [e["file"]["file_id"] for e in kept]
+    ms_march = [i for i in ids if i < 6]
+    assert len(ms_march) == 4 and 5 in ms_march   # cap 4, on-disk note kept
+    assert 10 in ids and 11 in ids                # other broker, other month kept

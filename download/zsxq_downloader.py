@@ -27,6 +27,8 @@ Usage
     python zsxq_downloader.py --query meta --max-pages 0 --count 0 --per-month 4 --dry-run
                                                                   # preview: ≤4/month, spread by broker
     python zsxq_downloader.py --query meta --max-pages 0 --count 0 --per-month 4 --from-date 2024-01-01
+    python zsxq_downloader.py --query meta --max-pages 0 --count 0 --per-broker-month 4
+                                                                  # ≤4 per broker per month
 """
 import sys, pathlib as _pl; sys.path.insert(0, str(_pl.Path(__file__).parent.parent))
 
@@ -308,6 +310,29 @@ def _run_group(group_id: str, args, session, conn, out_dir: Path,
     return results
 
 
+def cap_per_broker_month(entries: list[dict], n: int, have_ids: set) -> list[dict]:
+    """Keep at most *n* PDFs per (broker, calendar month).
+
+    Every broker keeps its voice each month; only a broker's extra notes in a
+    busy month are dropped. PDFs already on disk count first toward that
+    broker's N, then the newest. Notes with no recognisable broker are
+    treated as one "other" broker.
+    """
+    from collections import defaultdict
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for e in entries:
+        key = ((e["file"].get("create_time") or "")[:7],
+               extract_bank(e["file"]["name"]) or "other")
+        groups[key].append(e)
+    kept: list[dict] = []
+    for items in groups.values():
+        items.sort(key=lambda e: (e["file"]["file_id"] in have_ids,
+                                  e["file"].get("create_time") or ""), reverse=True)
+        kept.extend(items[:n])
+    kept.sort(key=lambda e: e["file"].get("create_time") or "", reverse=True)
+    return kept
+
+
 def spread_by_month(entries: list[dict], per_month: int, have_ids: set) -> list[dict]:
     """Keep at most *per_month* PDFs per calendar month, for breadth over time.
 
@@ -464,10 +489,14 @@ def _run_query(query: str, args, session, conn, out_dir: Path) -> list[dict]:
     have_ids = {r["file_id"] for r in conn.execute(
         "SELECT file_id FROM pdf_files WHERE local_path IS NOT NULL")}
     matched = list(pdf_entries)
+    if args.per_broker_month:
+        pdf_entries = cap_per_broker_month(pdf_entries, args.per_broker_month, have_ids)
+        print(f"--per-broker-month {args.per_broker_month}: keeping {len(pdf_entries)} of "
+              f"{len(matched)} PDF(s).")
     if args.per_month:
         pdf_entries = spread_by_month(pdf_entries, args.per_month, have_ids)
         print(f"--per-month {args.per_month}: keeping {len(pdf_entries)} of "
-              f"{len(matched)} PDF(s), spread across brokers within each month.")
+              f"{len(matched)} PDF(s) after the filters above, spread across brokers within each month.")
 
     if args.dry_run:
         cap = args.count
@@ -591,6 +620,10 @@ def main() -> None:
     parser.add_argument("--per-month",      type=int,   default=0, metavar="N",
                         help="With --query: keep at most N PDFs per calendar month, "
                              "one per broker in turn (breadth over a long timeline). "
+                             "PDFs you already have count toward N.")
+    parser.add_argument("--per-broker-month", type=int, default=0, metavar="N",
+                        help="With --query: keep at most N PDFs per broker per calendar "
+                             "month (every broker stays; only a busy broker's extras drop). "
                              "PDFs you already have count toward N.")
     parser.add_argument("--dry-run",        action="store_true",
                         help="With --query: print matches / already-have / would-download "
