@@ -159,13 +159,13 @@ ul.m li{margin:4px 0}
 <div class="grid2">
 <section>
 <h2>Did the stock do what the target said?</h2>
-<div class="ctrls trendSw"><span>Return <button data-tr="raw" class="on">Raw</button><button data-tr="adj">Trend removed</button></span></div>
+<div class="ctrls trendSw"><span>Show <button data-tr="raw" class="on">Stock's return</button><button data-tr="adj">Stock vs sector</button></span></div>
 <p class="note" id="scatNote"></p>
 <div id="cScat" class="chart sm"></div>
 </section>
 <section>
 <h2>Targets vs results, by year of the call</h2>
-<div class="ctrls trendSw"><span>Return <button data-tr="raw" class="on">Raw</button><button data-tr="adj">Trend removed</button></span></div>
+<div class="ctrls trendSw"><span>Show <button data-tr="raw" class="on">Stock's return</button><button data-tr="adj">Stock vs sector</button></span></div>
 <p class="note" id="yearNote"></p>
 <div id="cYear" class="chart sm"></div>
 </section>
@@ -458,11 +458,12 @@ else {
     customdata: pts.map((p, i) => 'evt:' + i), hovertext: pts.map(p => p[3]), hovertemplate: '%{hovertext}<extra>event %{text}</extra>'});
 }
 
-// ---------- scatter + by year, each with a Raw / Trend-removed switch (synced)
-// Raw: the 12-month return. Trend removed: the return minus the sector index, and (by year) the
+// ---------- scatter + by year, each with an own-return / minus-sector switch (synced)
+// Own return ('raw'): the 12-month return. Minus sector ('adj'): the return minus the sector index, and (by year) the
 // same-quarter rank correlation — calls compared only with calls from the same quarter.
 const s12 = D.calls.filter(c => c.ret_12m != null);
 const SEC = D.sector.short, O = D.o12;
+const SECL = D.sector.label.includes(`(${SEC})`) ? D.sector.label : `${D.sector.label} (${SEC})`;
 const ic2 = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2);
 const sp = v => (v > 0 ? '+' : '') + Math.round(v) + '%';
 const lo = Math.min(-0.6, ...s12.map(c => c.implied)), hi = Math.max(...s12.map(c => c.implied), ...s12.map(c => c.ret_12m)) + .1;
@@ -516,10 +517,10 @@ const yearLayout = mode => baseLayout(wrap(D.src_all, fitW('cYear')), {barmode: 
 Plotly.newPlot('cYear', yearTraces('raw'), yearLayout('raw'), cfg);
 
 const NOTES = {
-  raw: [`Each dot is one broker call with a full year of history. <b>Across:</b> the upside the target implied when it was published. <b>Up:</b> what the stock actually did over the next 12 months. Dots above the dashed line beat the target. ${pct0(O.pos_12m)} of calls were followed by a rise and ${pct0(O.beat_12m)} beat their target${O.pos_12m >= 0.7 ? ' — mostly because the stock was in a long rally, not because brokers were precise' : O.pos_12m <= 0.3 ? ' — the stock was in a long slide, so most calls missed' : ''}. Did bigger upside calls do better? Rank correlation ${ic2(O.ic_12m)} (0 = no link, 1 = perfect order).`,
-        `For calls made in each year: the typical (median) upside the targets implied, next to the typical return the stock delivered over the following 12 months. Under each year: how many calls, and how often the stock hit (touched) the target within a year.`],
-  adj: [`Same calls, but the stock's return minus the ${esc(D.sector.label)} (${SEC}), so a sector-wide rally or slump is taken out. Above zero = the stock beat ${SEC}. ${pct0(O.beat_sec_12m)} of calls beat ${SEC}. Did bigger upside calls beat the sector by more? Rank correlation ${ic2(O.ic_xs_12m)}; comparing only calls made in the same quarter, ${ic2(O.wq_ic_12m)} (positive in ${pct0(O.wq_pos)} of ${O.wq_n} quarters).`,
-        `Same as Raw, but the green bar is the stock's 12-month return minus ${SEC}. Under each year, "corr": within each quarter, did calls with more upside beat calls with less (median of that year's quarters; above 0 = yes, — = too few calls).`],
+  raw: [`<b>Stock's return:</b> each dot is one broker call with a full year of history. <b>Across:</b> the upside the target implied when it was published. <b>Up:</b> what the stock actually did over the next 12 months. Dots above the dashed line beat the target. ${pct0(O.pos_12m)} of calls were followed by a rise and ${pct0(O.beat_12m)} beat their target${O.pos_12m >= 0.7 ? ' — mostly because the stock was in a long rally, not because brokers were precise' : O.pos_12m <= 0.3 ? ' — the stock was in a long slide, so most calls missed' : ''}. Did bigger upside calls do better? Rank correlation ${ic2(O.ic_12m)} (0 = no link, 1 = perfect order).`,
+        `<b>Stock's return:</b> for calls made in each year: the typical (median) upside the targets implied, next to the typical return the stock delivered over the following 12 months. Under each year: how many calls, and how often the stock hit (touched) the target within a year.`],
+  adj: [`<b>Stock vs ${SEC}:</b> same calls, but the stock's return minus the ${esc(SECL)}, so a sector-wide rally or slump is taken out. Above zero = the stock beat ${SEC}. ${pct0(O.beat_sec_12m)} of calls beat ${SEC}. Did bigger upside calls beat the sector by more? Rank correlation ${ic2(O.ic_xs_12m)}; comparing only calls made in the same quarter, ${ic2(O.wq_ic_12m)} (positive in ${pct0(O.wq_pos)} of ${O.wq_n} quarters).`,
+        `<b>Stock vs ${SEC}:</b> same as "Stock's return", but the green bar is the stock's 12-month return minus ${SEC}. Under each year, "corr": within each quarter, did calls with more upside beat calls with less (median of that year's quarters; above 0 = yes, — = too few calls).`],
 };
 function setTrend(mode) {
   document.querySelectorAll('.trendSw button').forEach(b => b.classList.toggle('on', b.dataset.tr === mode));
@@ -528,7 +529,12 @@ function setTrend(mode) {
   Plotly.react('cScat', scatTraces(mode), scatLayout(mode), cfg);
   Plotly.react('cYear', yearTraces(mode), yearLayout(mode), cfg);
 }
-document.querySelectorAll('.trendSw button').forEach(b => b.onclick = () => setTrend(b.dataset.tr));
+// Button text names the sector fund, with a hover explanation of each view.
+document.querySelectorAll('.trendSw button').forEach(b => {
+  if (b.dataset.tr === 'adj') { b.textContent = `Stock vs ${SEC}`; b.title = `The stock's 12-month return minus the ${D.sector.label} over the same 12 months, so a market- or sector-wide rally or slump is taken out.`; }
+  else { b.textContent = "Stock's return"; b.title = "What the stock itself did in the 12 months after each call, rallies and slumps included."; }
+  b.onclick = () => setTrend(b.dataset.tr);
+});
 setTrend('raw');
 
 // ---------- sortable tables (multi-column)
